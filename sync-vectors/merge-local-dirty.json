@@ -1,0 +1,337 @@
+{
+  "name": "merge-local-dirty",
+  "note": "Unpushed local work is never silently overwritten. The stall has two installs (a phone and a tablet). The tablet pushed a count of 5 while the phone was busy counting a delivery and still holds a dirty 3 of its own: the phone keeps 3, reports the divergence, and its number becomes the hub truth on the next push, at a higher seq. The clean catalog row does take main's new price — catalog flows down — and main's order shows up beside the stall's own unsent one, which is the consolidated roll-up main reads when it pulls. A stock row for a location the sub never uses is kept in state, hidden by the view.",
+  "ctx": {
+    "me": {
+      "deviceId": "dev-bbbb00000002",
+      "locationId": "loc-north001",
+      "role": "sub"
+    },
+    "lastAppliedSeq": 1,
+    "nowMs": 1794000900000
+  },
+  "hub": {
+    "format": "crummystock.hub",
+    "version": 1,
+    "hubId": "hub-11223344",
+    "seq": 3,
+    "head": "r000003-dev-dddd00000004",
+    "snapshotSeq": 0,
+    "snapshotPath": null,
+    "catalogOwner": "dev-aaaa00000001",
+    "mainLocation": "loc-main0001",
+    "locations": [
+      {
+        "locationId": "loc-main0001",
+        "name": "Main shop",
+        "role": "main"
+      },
+      {
+        "locationId": "loc-north001",
+        "name": "North stall",
+        "role": "sub"
+      }
+    ],
+    "devices": [
+      {
+        "deviceId": "dev-bbbb00000002",
+        "locationId": "loc-north001"
+      },
+      {
+        "deviceId": "dev-dddd00000004",
+        "locationId": "loc-north001"
+      }
+    ],
+    "revs": [
+      {
+        "seq": 2,
+        "deviceId": "dev-aaaa00000001",
+        "kind": "main",
+        "at": 1794000002000
+      },
+      {
+        "seq": 3,
+        "deviceId": "dev-dddd00000004",
+        "kind": "sub",
+        "at": 1794000003000
+      }
+    ]
+  },
+  "snapshot": null,
+  "revs": [
+    {
+      "format": "crummystock.rev",
+      "version": 1,
+      "revId": "r000002-dev-aaaa00000001",
+      "seq": 2,
+      "prevSeq": 1,
+      "at": 1794000002000,
+      "deviceId": "dev-aaaa00000001",
+      "locationId": "loc-main0001",
+      "kind": "main",
+      "full": false,
+      "catalog": {
+        "products": [
+          {
+            "uuid": "p-0001",
+            "name": "Coffee",
+            "barcode": "B1",
+            "priceCents": 400,
+            "at": 1794000002000
+          }
+        ]
+      },
+      "stock": [
+        {
+          "productUuid": "p-0001",
+          "locationId": "loc-main0001",
+          "quantity": 8,
+          "at": 1794000002000,
+          "reason": "sale"
+        }
+      ],
+      "sales": {
+        "orders": [
+          {
+            "uuid": "o-main1",
+            "orderId": "ORD-main-1",
+            "locationId": "loc-main0001",
+            "soldAt": 1794000002000,
+            "paymentMethod": "CASH",
+            "itemCount": 2,
+            "totalCents": 800
+          }
+        ],
+        "lines": [
+          {
+            "uuid": "l-main1",
+            "orderUuid": "o-main1",
+            "productUuid": "p-0001",
+            "productName": "Coffee",
+            "barcode": "B1",
+            "quantity": 2,
+            "unitPriceCents": 400,
+            "soldAt": 1794000002000
+          }
+        ]
+      }
+    },
+    {
+      "format": "crummystock.rev",
+      "version": 1,
+      "revId": "r000003-dev-dddd00000004",
+      "seq": 3,
+      "prevSeq": 2,
+      "at": 1794000003000,
+      "deviceId": "dev-dddd00000004",
+      "locationId": "loc-north001",
+      "kind": "sub",
+      "full": false,
+      "stock": [
+        {
+          "productUuid": "p-0001",
+          "locationId": "loc-north001",
+          "quantity": 5,
+          "at": 1794000003000,
+          "reason": "sale"
+        }
+      ]
+    }
+  ],
+  "local": {
+    "catalog": {
+      "categories": [],
+      "materialEntries": [],
+      "materialEntryLines": [],
+      "materials": [],
+      "productMaterials": [],
+      "productTags": [],
+      "promos": [],
+      "providers": [],
+      "tags": [],
+      "products": [
+        {
+          "uuid": "p-0001",
+          "name": "Coffee",
+          "barcode": "B1",
+          "priceCents": 350,
+          "at": 1794000001000,
+          "seq": 1,
+          "dirty": 0
+        }
+      ]
+    },
+    "stock": [
+      {
+        "productUuid": "p-0001",
+        "locationId": "loc-north001",
+        "quantity": 3,
+        "at": 1794000001500,
+        "seq": 0,
+        "dirty": 1,
+        "reason": "sale"
+      }
+    ],
+    "sales": {
+      "orders": [
+        {
+          "uuid": "o-local",
+          "orderId": "ORD-north-9",
+          "locationId": "loc-north001",
+          "soldAt": 1794000001600,
+          "paymentMethod": "CASH",
+          "itemCount": 1,
+          "totalCents": 350,
+          "at": 1794000001600,
+          "seq": 0,
+          "dirty": 1
+        }
+      ],
+      "lines": [
+        {
+          "uuid": "l-local",
+          "orderUuid": "o-local",
+          "productUuid": "p-0001",
+          "productName": "Coffee",
+          "barcode": "B1",
+          "quantity": 1,
+          "unitPriceCents": 350,
+          "soldAt": 1794000001600,
+          "at": 1794000001600,
+          "seq": 0,
+          "dirty": 1
+        }
+      ]
+    },
+    "requests": [],
+    "images": [],
+    "tombstones": []
+  },
+  "expect": {
+    "lastAppliedSeq": 3,
+    "conflicts": [
+      {
+        "kind": "stock",
+        "uuid": "p-0001|loc-north001",
+        "localSeq": 0,
+        "hubSeq": 3,
+        "reason": "local-unpushed"
+      }
+    ],
+    "state": {
+      "catalog": {
+        "categories": [],
+        "materialEntries": [],
+        "materialEntryLines": [],
+        "materials": [],
+        "productMaterials": [],
+        "productTags": [],
+        "promos": [],
+        "providers": [],
+        "tags": [],
+        "products": [
+          {
+            "uuid": "p-0001",
+            "name": "Coffee",
+            "barcode": "B1",
+            "priceCents": 400,
+            "at": 1794000002000,
+            "seq": 2,
+            "dirty": 0
+          }
+        ]
+      },
+      "stock": [
+        {
+          "productUuid": "p-0001",
+          "locationId": "loc-main0001",
+          "quantity": 8,
+          "at": 1794000002000,
+          "seq": 2,
+          "reason": "sale",
+          "dirty": 0
+        },
+        {
+          "productUuid": "p-0001",
+          "locationId": "loc-north001",
+          "quantity": 3,
+          "at": 1794000001500,
+          "seq": 0,
+          "dirty": 1,
+          "reason": "sale"
+        }
+      ],
+      "sales": {
+        "orders": [
+          {
+            "uuid": "o-local",
+            "orderId": "ORD-north-9",
+            "locationId": "loc-north001",
+            "soldAt": 1794000001600,
+            "paymentMethod": "CASH",
+            "itemCount": 1,
+            "totalCents": 350,
+            "at": 1794000001600,
+            "seq": 0,
+            "dirty": 1
+          },
+          {
+            "uuid": "o-main1",
+            "orderId": "ORD-main-1",
+            "locationId": "loc-main0001",
+            "soldAt": 1794000002000,
+            "paymentMethod": "CASH",
+            "itemCount": 2,
+            "totalCents": 800,
+            "at": 1794000002000,
+            "seq": 2,
+            "dirty": 0
+          }
+        ],
+        "lines": [
+          {
+            "uuid": "l-local",
+            "orderUuid": "o-local",
+            "productUuid": "p-0001",
+            "productName": "Coffee",
+            "barcode": "B1",
+            "quantity": 1,
+            "unitPriceCents": 350,
+            "soldAt": 1794000001600,
+            "at": 1794000001600,
+            "seq": 0,
+            "dirty": 1
+          },
+          {
+            "uuid": "l-main1",
+            "orderUuid": "o-main1",
+            "productUuid": "p-0001",
+            "productName": "Coffee",
+            "barcode": "B1",
+            "quantity": 2,
+            "unitPriceCents": 400,
+            "soldAt": 1794000002000,
+            "at": 1794000002000,
+            "seq": 2,
+            "dirty": 0
+          }
+        ]
+      },
+      "requests": [],
+      "images": [],
+      "tombstones": []
+    },
+    "myStock": [
+      {
+        "productUuid": "p-0001",
+        "locationId": "loc-north001",
+        "quantity": 3,
+        "at": 1794000001500,
+        "seq": 0,
+        "dirty": 1,
+        "reason": "sale"
+      }
+    ],
+    "assert": "the hub row for loc-main0001 is kept even for a sub (the view hides it, the state does not), the local dirty stock row survives with dirty 1 and seq 0, and the local unsent order sits next to main's order."
+  }
+}

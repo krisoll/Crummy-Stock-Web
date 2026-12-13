@@ -1,0 +1,241 @@
+{
+  "name": "merge-deletes",
+  "note": "Tombstones. p1 is deleted at seq 2 and never comes back. p2 is deleted at seq 2 and re-upserted at seq 3, which resurrects it — a higher seq than the tombstone means the user really did re-create it. The tombstone list keeps both entries; it is what stops a slow device from reviving a deleted product with its stale copy.",
+  "ctx": {
+    "me": {
+      "deviceId": "dev-aaaa00000001",
+      "locationId": "loc-main0001",
+      "role": "main"
+    },
+    "lastAppliedSeq": 0,
+    "nowMs": 1794000900000
+  },
+  "hub": {
+    "format": "crummystock.hub",
+    "version": 1,
+    "hubId": "hub-11223344",
+    "seq": 3,
+    "head": "r000003-dev-aaaa00000001",
+    "snapshotSeq": 0,
+    "snapshotPath": null,
+    "catalogOwner": "dev-aaaa00000001",
+    "mainLocation": "loc-main0001",
+    "locations": [
+      {
+        "locationId": "loc-main0001",
+        "name": "Main shop",
+        "role": "main"
+      }
+    ],
+    "devices": [
+      {
+        "deviceId": "dev-aaaa00000001",
+        "locationId": "loc-main0001"
+      }
+    ],
+    "revs": [
+      {
+        "seq": 1,
+        "deviceId": "dev-aaaa00000001",
+        "kind": "main",
+        "at": 1794000001000
+      },
+      {
+        "seq": 2,
+        "deviceId": "dev-aaaa00000001",
+        "kind": "main",
+        "at": 1794000002000
+      },
+      {
+        "seq": 3,
+        "deviceId": "dev-aaaa00000001",
+        "kind": "main",
+        "at": 1794000003000
+      }
+    ]
+  },
+  "snapshot": null,
+  "revs": [
+    {
+      "format": "crummystock.rev",
+      "version": 1,
+      "revId": "r000001-dev-aaaa00000001",
+      "seq": 1,
+      "prevSeq": 0,
+      "at": 1794000001000,
+      "deviceId": "dev-aaaa00000001",
+      "locationId": "loc-main0001",
+      "kind": "main",
+      "full": true,
+      "catalog": {
+        "products": [
+          {
+            "uuid": "p-0001",
+            "name": "Empanada",
+            "priceCents": 1200,
+            "at": 1794000001000
+          },
+          {
+            "uuid": "p-0002",
+            "name": "Mote",
+            "priceCents": 800,
+            "at": 1794000001000
+          }
+        ]
+      },
+      "stock": [
+        {
+          "productUuid": "p-0001",
+          "locationId": "loc-main0001",
+          "quantity": 5,
+          "at": 1794000001000
+        },
+        {
+          "productUuid": "p-0002",
+          "locationId": "loc-main0001",
+          "quantity": 2,
+          "at": 1794000001000
+        }
+      ]
+    },
+    {
+      "format": "crummystock.rev",
+      "version": 1,
+      "revId": "r000002-dev-aaaa00000001",
+      "seq": 2,
+      "prevSeq": 1,
+      "at": 1794000002000,
+      "deviceId": "dev-aaaa00000001",
+      "locationId": "loc-main0001",
+      "kind": "main",
+      "full": false,
+      "deletes": [
+        {
+          "kind": "product",
+          "uuid": "p-0001",
+          "reason": "discontinued"
+        },
+        {
+          "kind": "product",
+          "uuid": "p-0002",
+          "reason": "wrong barcode"
+        }
+      ]
+    },
+    {
+      "format": "crummystock.rev",
+      "version": 1,
+      "revId": "r000003-dev-aaaa00000001",
+      "seq": 3,
+      "prevSeq": 2,
+      "at": 1794000003000,
+      "deviceId": "dev-aaaa00000001",
+      "locationId": "loc-main0001",
+      "kind": "main",
+      "full": false,
+      "catalog": {
+        "products": [
+          {
+            "uuid": "p-0002",
+            "name": "Mote con huesillo",
+            "priceCents": 900,
+            "at": 1794000003000
+          }
+        ]
+      }
+    }
+  ],
+  "local": null,
+  "expect": {
+    "lastAppliedSeq": 3,
+    "conflicts": [],
+    "state": {
+      "catalog": {
+        "categories": [],
+        "productMaterials": [],
+        "productTags": [],
+        "promos": [],
+        "providers": [],
+        "materials": [],
+        "materialEntries": [],
+        "materialEntryLines": [],
+        "tags": [],
+        "products": [
+          {
+            "uuid": "p-0002",
+            "name": "Mote con huesillo",
+            "priceCents": 900,
+            "at": 1794000003000,
+            "seq": 3,
+            "dirty": 0
+          }
+        ]
+      },
+      "stock": [
+        {
+          "productUuid": "p-0001",
+          "locationId": "loc-main0001",
+          "quantity": 5,
+          "at": 1794000001000,
+          "seq": 1,
+          "reason": "",
+          "dirty": 0
+        },
+        {
+          "productUuid": "p-0002",
+          "locationId": "loc-main0001",
+          "quantity": 2,
+          "at": 1794000001000,
+          "seq": 1,
+          "reason": "",
+          "dirty": 0
+        }
+      ],
+      "sales": {
+        "orders": [],
+        "lines": []
+      },
+      "requests": [],
+      "images": [],
+      "tombstones": [
+        {
+          "kind": "product",
+          "uuid": "p-0001",
+          "at": 1794000002000,
+          "seq": 2,
+          "reason": "discontinued",
+          "dirty": 0
+        },
+        {
+          "kind": "product",
+          "uuid": "p-0002",
+          "at": 1794000002000,
+          "seq": 2,
+          "reason": "wrong barcode",
+          "dirty": 0
+        }
+      ]
+    },
+    "myStock": [
+      {
+        "productUuid": "p-0001",
+        "locationId": "loc-main0001",
+        "quantity": 5,
+        "at": 1794000001000,
+        "seq": 1,
+        "reason": "",
+        "dirty": 0
+      },
+      {
+        "productUuid": "p-0002",
+        "locationId": "loc-main0001",
+        "quantity": 2,
+        "at": 1794000001000,
+        "seq": 1,
+        "reason": "",
+        "dirty": 0
+      }
+    ],
+    "assert": "stock rows of a deleted product survive as orphans (sync-spec 6.5) — a stall that still has four of them must not silently lose that count if the shop re-creates the product next week. Only the catalog record disappears."
+  }
+}

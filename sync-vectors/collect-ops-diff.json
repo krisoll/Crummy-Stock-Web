@@ -1,0 +1,254 @@
+{
+  "name": "collect-ops-diff",
+  "note": "A v2 collect carries only the fields that differ from what the hub already has. The price of p-0001 changed while its name did not, so one `set` op names only priceCents. A row the hub has never seen sends every field, which is how a new record is created by the reader. A clean row is silent. The stock op is still absolute and still only this location's own count.",
+  "check": "collect",
+  "nowMs": 1794000101000,
+  "ctx": {
+    "me": {
+      "deviceId": "dev-aaaa00000001",
+      "locationId": "loc-main0001",
+      "role": "main"
+    },
+    "appVersion": "android"
+  },
+  "hub": {
+    "format": "crummystock.hub",
+    "version": 2,
+    "hubId": "hub-11223344",
+    "seq": 20,
+    "catalogOwner": "dev-aaaa00000001",
+    "mainLocation": "loc-main0001"
+  },
+  "hubState": {
+    "catalog": {
+      "categories": [],
+      "materials": [],
+      "materialEntries": [],
+      "materialEntryLines": [],
+      "productMaterials": [],
+      "productTags": [],
+      "promos": [],
+      "providers": [],
+      "tags": [],
+      "products": [
+        {
+          "uuid": "p-0001",
+          "at": 1794000100000,
+          "seq": 19,
+          "dirty": 0,
+          "name": "Coffee",
+          "barcode": "B1",
+          "priceCents": 400,
+          "categoryUuid": ""
+        },
+        {
+          "uuid": "p-0003",
+          "at": 1794000100000,
+          "seq": 19,
+          "dirty": 0,
+          "name": "Old",
+          "barcode": "B3",
+          "priceCents": 100,
+          "categoryUuid": ""
+        }
+      ]
+    },
+    "stock": [
+      {
+        "productUuid": "p-0001",
+        "locationId": "loc-main0001",
+        "quantity": 10,
+        "at": 1794000100000,
+        "seq": 19,
+        "reason": "",
+        "dirty": 0
+      }
+    ],
+    "sales": {
+      "orders": [],
+      "lines": []
+    },
+    "requests": [],
+    "images": [],
+    "tombstones": []
+  },
+  "full": false,
+  "state": {
+    "catalog": {
+      "categories": [],
+      "materials": [],
+      "materialEntries": [],
+      "materialEntryLines": [],
+      "productMaterials": [],
+      "promos": [],
+      "providers": [],
+      "tags": [],
+      "productTags": [
+        {
+          "uuid": "p-0001|t-0001",
+          "productUuid": "p-0001",
+          "tagUuid": "t-0001",
+          "at": 0,
+          "seq": 0,
+          "dirty": 1
+        }
+      ],
+      "products": [
+        {
+          "uuid": "p-0001",
+          "at": 1794000100000,
+          "seq": 19,
+          "dirty": 1,
+          "name": "Coffee",
+          "barcode": "B1",
+          "priceCents": 450,
+          "categoryUuid": ""
+        },
+        {
+          "uuid": "p-0002",
+          "at": 1794000100001,
+          "seq": 0,
+          "dirty": 1,
+          "name": "Mate",
+          "barcode": "B2",
+          "priceCents": 200,
+          "categoryUuid": ""
+        },
+        {
+          "uuid": "p-0003",
+          "at": 1794000100000,
+          "seq": 19,
+          "dirty": 0,
+          "name": "Old",
+          "barcode": "B3",
+          "priceCents": 100,
+          "categoryUuid": ""
+        }
+      ]
+    },
+    "stock": [
+      {
+        "productUuid": "p-0001",
+        "locationId": "loc-main0001",
+        "quantity": 8,
+        "at": 1794000100001,
+        "seq": 19,
+        "reason": "sale",
+        "dirty": 1
+      },
+      {
+        "productUuid": "p-0002",
+        "locationId": "loc-main0001",
+        "quantity": 3,
+        "at": 1794000100001,
+        "seq": 0,
+        "reason": "",
+        "dirty": 1
+      },
+      {
+        "productUuid": "p-0001",
+        "locationId": "loc-north001",
+        "quantity": 4,
+        "at": 1794000100000,
+        "seq": 0,
+        "reason": "",
+        "dirty": 1
+      }
+    ],
+    "sales": {
+      "orders": [],
+      "lines": []
+    },
+    "requests": [],
+    "images": [],
+    "tombstones": [
+      {
+        "kind": "productTag",
+        "uuid": "p-0001|t-0009",
+        "at": 1794000100002,
+        "seq": 0,
+        "dirty": 1,
+        "reason": "removed"
+      }
+    ]
+  },
+  "expect": {
+    "rev": {
+      "format": "crummystock.rev",
+      "version": 2,
+      "revId": "r000021-dev-aaaa00000001",
+      "seq": 21,
+      "prevSeq": 20,
+      "at": 1794000101000,
+      "deviceId": "dev-aaaa00000001",
+      "locationId": "loc-main0001",
+      "kind": "main",
+      "appVersion": "android",
+      "full": 0,
+      "ops": [
+        {
+          "op": "add",
+          "kind": "productTag",
+          "uuid": "p-0001|t-0001",
+          "at": 0,
+          "fields": {
+            "productUuid": "p-0001",
+            "tagUuid": "t-0001"
+          }
+        },
+        {
+          "op": "set",
+          "kind": "product",
+          "uuid": "p-0001",
+          "at": 1794000100000,
+          "fields": {
+            "priceCents": 450
+          }
+        },
+        {
+          "op": "set",
+          "kind": "product",
+          "uuid": "p-0002",
+          "at": 1794000100001,
+          "fields": {
+            "name": "Mate",
+            "barcode": "B2",
+            "priceCents": 200,
+            "categoryUuid": ""
+          }
+        },
+        {
+          "op": "stock",
+          "uuid": "p-0001",
+          "locationId": "loc-main0001",
+          "value": 8,
+          "at": 1794000100001,
+          "reason": "sale"
+        },
+        {
+          "op": "stock",
+          "uuid": "p-0002",
+          "locationId": "loc-main0001",
+          "value": 3,
+          "at": 1794000100001,
+          "reason": ""
+        },
+        {
+          "op": "rem",
+          "kind": "productTag",
+          "uuid": "p-0001|t-0009",
+          "at": 1794000100002
+        }
+      ],
+      "changes": {
+        "catalog": 3,
+        "stock": 2,
+        "sales": 0,
+        "requests": 0,
+        "deletes": 1,
+        "images": 0
+      }
+    }
+  },
+  "assert": "p-0001 carries only priceCents (the name and barcode match the hub), p-0002 carries every field because the hub has never seen it, and p-0003 is silent. The link is an `add` op keyed by `productUuid|tagUuid`. The loc-north001 stock row is not sent; only loc-main0001's own count is."
+}

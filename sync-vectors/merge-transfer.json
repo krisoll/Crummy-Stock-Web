@@ -1,0 +1,163 @@
+{
+  "name": "merge-transfer",
+  "note": "Sending stock to a sub-inventory is a transfer request carrying a delta, never an absolute quantity written into the other location's row — had main written 20 outright, units the stall sold in the same window would have vanished. The stall applies the delta to its own count, acks the request by re-publishing the same row with resolved 1 at a higher seq, and pushes its own new absolute quantity. main's remaining count drops only when main sells or ships from its own shelf.",
+  "ctx": {
+    "me": {
+      "deviceId": "dev-aaaa00000001",
+      "locationId": "loc-main0001",
+      "role": "main"
+    },
+    "lastAppliedSeq": 0,
+    "nowMs": 1794000900000
+  },
+  "hub": {
+    "format": "crummystock.hub",
+    "version": 1,
+    "hubId": "hub-11223344",
+    "seq": 4,
+    "head": "r000004-dev-bbbb00000002",
+    "snapshotSeq": 0,
+    "snapshotPath": null,
+    "catalogOwner": "dev-aaaa00000001",
+    "mainLocation": "loc-main0001",
+    "locations": [
+      { "locationId": "loc-main0001", "name": "Main shop", "role": "main" },
+      { "locationId": "loc-north001", "name": "North stall", "role": "sub" }
+    ],
+    "devices": [
+      { "deviceId": "dev-aaaa00000001", "locationId": "loc-main0001" },
+      { "deviceId": "dev-bbbb00000002", "locationId": "loc-north001" }
+    ],
+    "revs": [
+      { "seq": 1, "deviceId": "dev-aaaa00000001", "kind": "main", "at": 1794000001000 },
+      { "seq": 2, "deviceId": "dev-aaaa00000001", "kind": "main", "at": 1794000002000 },
+      { "seq": 3, "deviceId": "dev-bbbb00000002", "kind": "sub", "at": 1794000003000 },
+      { "seq": 4, "deviceId": "dev-bbbb00000002", "kind": "sub", "at": 1794000004000 }
+    ]
+  },
+  "snapshot": null,
+  "revs": [
+    {
+      "format": "crummystock.rev",
+      "version": 1,
+      "revId": "r000001-dev-aaaa00000001",
+      "seq": 1,
+      "prevSeq": 0,
+      "at": 1794000001000,
+      "deviceId": "dev-aaaa00000001",
+      "locationId": "loc-main0001",
+      "kind": "main",
+      "full": true,
+      "catalog": {
+        "products": [{ "uuid": "p-0001", "name": "Coffee", "barcode": "B1", "priceCents": 350, "at": 1794000001000 }]
+      },
+      "stock": [{ "productUuid": "p-0001", "locationId": "loc-main0001", "quantity": 30, "at": 1794000001000, "reason": "manual" }]
+    },
+    {
+      "format": "crummystock.rev",
+      "version": 1,
+      "revId": "r000002-dev-aaaa00000001",
+      "seq": 2,
+      "prevSeq": 1,
+      "at": 1794000002000,
+      "deviceId": "dev-aaaa00000001",
+      "locationId": "loc-main0001",
+      "kind": "main",
+      "full": false,
+      "requests": [
+        {
+          "uuid": "tr-0001",
+          "kind": "transfer",
+          "targetUuid": "p-0001",
+          "fields": { "delta": 20, "from": "loc-main0001", "locationId": "loc-north001" },
+          "note": "weekend restock",
+          "at": 1794000002000,
+          "resolved": 0
+        }
+      ],
+      "stock": [{ "productUuid": "p-0001", "locationId": "loc-main0001", "quantity": 10, "at": 1794000002000, "reason": "transfer-out:tr-0001" }]
+    },
+    {
+      "format": "crummystock.rev",
+      "version": 1,
+      "revId": "r000003-dev-bbbb00000002",
+      "seq": 3,
+      "prevSeq": 2,
+      "at": 1794000003000,
+      "deviceId": "dev-bbbb00000002",
+      "locationId": "loc-north001",
+      "kind": "sub",
+      "full": false,
+      "stock": [{ "productUuid": "p-0001", "locationId": "loc-north001", "quantity": 3, "at": 1794000003000, "reason": "sale" }]
+    },
+    {
+      "format": "crummystock.rev",
+      "version": 1,
+      "revId": "r000004-dev-bbbb00000002",
+      "seq": 4,
+      "prevSeq": 3,
+      "at": 1794000004000,
+      "deviceId": "dev-bbbb00000002",
+      "locationId": "loc-north001",
+      "kind": "sub",
+      "full": false,
+      "requests": [
+        {
+          "uuid": "tr-0001",
+          "kind": "transfer",
+          "targetUuid": "p-0001",
+          "fields": { "delta": 20, "from": "loc-main0001", "locationId": "loc-north001" },
+          "note": "weekend restock",
+          "at": 1794000004000,
+          "resolved": 1
+        }
+      ],
+      "stock": [{ "productUuid": "p-0001", "locationId": "loc-north001", "quantity": 23, "at": 1794000004000, "reason": "transfer-in:tr-0001" }]
+    }
+  ],
+  "local": null,
+  "expect": {
+    "lastAppliedSeq": 4,
+    "conflicts": [],
+    "state": {
+      "catalog": {
+        "categories": [],
+        "materialEntries": [],
+        "materialEntryLines": [],
+        "materials": [],
+        "productMaterials": [],
+        "productTags": [],
+        "promos": [],
+        "providers": [],
+        "tags": [],
+        "products": [{ "uuid": "p-0001", "name": "Coffee", "barcode": "B1", "priceCents": 350, "at": 1794000001000, "seq": 1, "dirty": 0 }]
+      },
+      "stock": [
+        { "productUuid": "p-0001", "locationId": "loc-main0001", "quantity": 10, "at": 1794000002000, "seq": 2, "reason": "transfer-out:tr-0001", "dirty": 0 },
+        { "productUuid": "p-0001", "locationId": "loc-north001", "quantity": 23, "at": 1794000004000, "seq": 4, "reason": "transfer-in:tr-0001", "dirty": 0 }
+      ],
+      "sales": { "orders": [], "lines": [] },
+      "requests": [
+        {
+          "uuid": "tr-0001",
+          "kind": "transfer",
+          "targetUuid": "p-0001",
+          "fields": { "delta": 20, "from": "loc-main0001", "locationId": "loc-north001" },
+          "note": "weekend restock",
+          "at": 1794000004000,
+          "seq": 4,
+          "deviceId": "dev-bbbb00000002",
+          "locationId": "loc-north001",
+          "resolved": 1,
+          "dirty": 0
+        }
+      ],
+      "images": [],
+      "tombstones": []
+    },
+    "myStock": [
+      { "productUuid": "p-0001", "locationId": "loc-main0001", "quantity": 10, "at": 1794000002000, "seq": 2, "reason": "transfer-out:tr-0001", "dirty": 0 }
+    ],
+    "assert": "the stall's seq 3 count of 3 is superseded by its own seq 4 count of 23, not by main's number; the transfer row keeps resolved 1 through syncResolveRequests because 'transfer' is not a catalog kind, so an ack cannot be recomputed away; nothing here ever wrote into the other location's row."
+  }
+}

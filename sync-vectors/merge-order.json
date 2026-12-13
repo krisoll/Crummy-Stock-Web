@@ -1,0 +1,137 @@
+{
+  "name": "merge-order",
+  "note": "seq is the only authority. Rev 2 comes from a device whose clock is three days slow, so its `at` is older than rev 1's, and it still wins because it is later in the hub log. A wall-clock tie-break would have let the wrong device silently restore an old price.",
+  "ctx": {
+    "me": {
+      "deviceId": "dev-aaaa00000001",
+      "locationId": "loc-main0001",
+      "role": "main"
+    },
+    "lastAppliedSeq": 4,
+    "nowMs": 1794000900000
+  },
+  "hub": {
+    "format": "crummystock.hub",
+    "version": 1,
+    "hubId": "hub-11223344",
+    "seq": 6,
+    "head": "r000006-dev-cccc00000003",
+    "snapshotSeq": 0,
+    "snapshotPath": null,
+    "catalogOwner": "dev-aaaa00000001",
+    "mainLocation": "loc-main0001",
+    "locations": [
+      {
+        "locationId": "loc-main0001",
+        "name": "Main shop",
+        "role": "main"
+      }
+    ],
+    "devices": [
+      {
+        "deviceId": "dev-cccc00000003",
+        "locationId": "loc-main0001"
+      }
+    ],
+    "revs": [
+      {
+        "seq": 5,
+        "revId": "r000005-dev-aaaa00000001",
+        "deviceId": "dev-aaaa00000001",
+        "kind": "main",
+        "at": 1794000500000
+      },
+      {
+        "seq": 6,
+        "revId": "r000006-dev-cccc00000003",
+        "deviceId": "dev-cccc00000003",
+        "kind": "main",
+        "at": 1794000600000
+      }
+    ]
+  },
+  "snapshot": null,
+  "revs": [
+    {
+      "format": "crummystock.rev",
+      "version": 1,
+      "revId": "r000005-dev-aaaa00000001",
+      "seq": 5,
+      "prevSeq": 4,
+      "at": 1794000500000,
+      "deviceId": "dev-aaaa00000001",
+      "locationId": "loc-main0001",
+      "kind": "main",
+      "full": false,
+      "catalog": {
+        "products": [
+          {
+            "uuid": "p-0002",
+            "name": "Mate",
+            "priceCents": 100,
+            "at": 1794000500000
+          }
+        ]
+      }
+    },
+    {
+      "format": "crummystock.rev",
+      "version": 1,
+      "revId": "r000006-dev-cccc00000003",
+      "seq": 6,
+      "prevSeq": 5,
+      "at": 1794000600000,
+      "deviceId": "dev-cccc00000003",
+      "locationId": "loc-main0001",
+      "kind": "main",
+      "full": false,
+      "catalog": {
+        "products": [
+          {
+            "uuid": "p-0002",
+            "name": "Mate",
+            "priceCents": 200,
+            "at": 1794000100000
+          }
+        ]
+      }
+    }
+  ],
+  "local": null,
+  "expect": {
+    "lastAppliedSeq": 6,
+    "conflicts": [],
+    "state": {
+      "catalog": {
+        "categories": [],
+        "productMaterials": [],
+        "productTags": [],
+        "promos": [],
+        "providers": [],
+        "materials": [],
+        "materialEntries": [],
+        "materialEntryLines": [],
+        "tags": [],
+        "products": [
+          {
+            "uuid": "p-0002",
+            "name": "Mate",
+            "priceCents": 200,
+            "at": 1794000100000,
+            "seq": 6,
+            "dirty": 0
+          }
+        ]
+      },
+      "stock": [],
+      "sales": {
+        "orders": [],
+        "lines": []
+      },
+      "requests": [],
+      "images": [],
+      "tombstones": []
+    },
+    "myStock": []
+  }
+}

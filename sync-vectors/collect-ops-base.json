@@ -1,0 +1,163 @@
+{
+  "name": "collect-ops-base",
+  "note": "The stored edit base is what makes the op diff truthful. The hub now says the product is called \"Coffee beans\", but this device last synced when it was \"Coffee\"; the user changed only the price. Diffing against the base sends only priceCents. Diffing against the hub would have sent the stale name too and overwritten the rename. p-0002 has no base row, so it is a new record and every field travels.",
+  "check": "collect",
+  "nowMs": 1794000201000,
+  "ctx": {
+    "me": {
+      "deviceId": "dev-aaaa00000001",
+      "locationId": "loc-main0001",
+      "role": "main"
+    },
+    "appVersion": "android"
+  },
+  "hub": {
+    "format": "crummystock.hub",
+    "version": 2,
+    "hubId": "hub-11223344",
+    "seq": 30,
+    "catalogOwner": "dev-aaaa00000001",
+    "mainLocation": "loc-main0001"
+  },
+  "baseState": {
+    "catalog": {
+      "categories": [],
+      "materials": [],
+      "materialEntries": [],
+      "materialEntryLines": [],
+      "productMaterials": [],
+      "productTags": [],
+      "promos": [],
+      "providers": [],
+      "tags": [],
+      "products": [
+        {
+          "uuid": "p-0001",
+          "at": 1794000200000,
+          "seq": 29,
+          "dirty": 0,
+          "name": "Coffee",
+          "barcode": "B1",
+          "priceCents": 400,
+          "categoryUuid": ""
+        }
+      ]
+    }
+  },
+  "hubState": {
+    "catalog": {
+      "categories": [],
+      "materials": [],
+      "materialEntries": [],
+      "materialEntryLines": [],
+      "productMaterials": [],
+      "productTags": [],
+      "promos": [],
+      "providers": [],
+      "tags": [],
+      "products": [
+        {
+          "uuid": "p-0001",
+          "at": 1794000200500,
+          "seq": 30,
+          "dirty": 0,
+          "name": "Coffee beans",
+          "barcode": "B1",
+          "priceCents": 400,
+          "categoryUuid": ""
+        }
+      ]
+    }
+  },
+  "full": false,
+  "state": {
+    "catalog": {
+      "categories": [],
+      "materials": [],
+      "materialEntries": [],
+      "materialEntryLines": [],
+      "productMaterials": [],
+      "productTags": [],
+      "promos": [],
+      "providers": [],
+      "tags": [],
+      "products": [
+        {
+          "uuid": "p-0001",
+          "at": 1794000201000,
+          "seq": 0,
+          "dirty": 1,
+          "name": "Coffee",
+          "barcode": "B1",
+          "priceCents": 450,
+          "categoryUuid": ""
+        },
+        {
+          "uuid": "p-0002",
+          "at": 1794000201000,
+          "seq": 0,
+          "dirty": 1,
+          "name": "Mate",
+          "barcode": "B2",
+          "priceCents": 200,
+          "categoryUuid": ""
+        }
+      ]
+    },
+    "stock": [],
+    "sales": {
+      "orders": [],
+      "lines": []
+    },
+    "requests": [],
+    "images": [],
+    "tombstones": []
+  },
+  "expect": {
+    "rev": {
+      "format": "crummystock.rev",
+      "version": 2,
+      "revId": "r000031-dev-aaaa00000001",
+      "seq": 31,
+      "prevSeq": 30,
+      "at": 1794000201000,
+      "deviceId": "dev-aaaa00000001",
+      "locationId": "loc-main0001",
+      "kind": "main",
+      "appVersion": "android",
+      "full": 0,
+      "ops": [
+        {
+          "op": "set",
+          "kind": "product",
+          "uuid": "p-0001",
+          "at": 1794000201000,
+          "fields": {
+            "priceCents": 450
+          }
+        },
+        {
+          "op": "set",
+          "kind": "product",
+          "uuid": "p-0002",
+          "at": 1794000201000,
+          "fields": {
+            "name": "Mate",
+            "barcode": "B2",
+            "priceCents": 200,
+            "categoryUuid": ""
+          }
+        }
+      ],
+      "changes": {
+        "catalog": 2,
+        "stock": 0,
+        "sales": 0,
+        "requests": 0,
+        "deletes": 0,
+        "images": 0
+      }
+    }
+  },
+  "assert": "p-0001 carries only priceCents. The stale name the local row still has is not sent, because the stored base says the hub already moved on to \"Coffee beans\" — that difference is not this user's edit. p-0002 carries every field. Without baseState the same input would send both fields for p-0001 (collect-ops-diff pins the wider fallback)."
+}

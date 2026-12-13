@@ -1,0 +1,267 @@
+{
+  "name": "collect-dirty-rev",
+  "note": "The other half of the contract: what a device PUTS on the hub. A v2 rev is a list of operations, not records. A main with unsent edits builds one rev at hub.seq+1 carrying field-level `set` ops (only the fields that differ from what the hub already has), an absolute `stock` op for its own location, insert-if-absent `add` ops for the order and its line, an `image` index op and a `del` op for the tombstone. No op carries `dirty`/`seq`/`syncSeq`; the rev's own seq is the authority. A stock row is never sent for another location. A rev with no ops is not built, so a sync with nothing to say never burns a sequence number.",
+  "check": "collect",
+  "nowMs": 1794000500000,
+  "ctx": {
+    "me": {
+      "deviceId": "dev-aaaa00000001",
+      "locationId": "loc-main0001",
+      "role": "main"
+    },
+    "appVersion": "1.4.0"
+  },
+  "hub": {
+    "format": "crummystock.hub",
+    "version": 1,
+    "hubId": "hub-11223344",
+    "seq": 137,
+    "catalogOwner": "dev-aaaa00000001",
+    "mainLocation": "loc-main0001"
+  },
+  "full": false,
+  "state": {
+    "catalog": {
+      "categories": [
+        {
+          "uuid": "cat-0002",
+          "name": "Frozen",
+          "at": 1794000400000,
+          "seq": 0,
+          "dirty": 1,
+          "syncSeq": 0
+        }
+      ],
+      "materials": [],
+      "materialEntries": [],
+      "materialEntryLines": [],
+      "productMaterials": [],
+      "productTags": [],
+      "promos": [],
+      "providers": [],
+      "tags": [],
+      "products": [
+        {
+          "uuid": "p-0001",
+          "name": "Coffee",
+          "barcode": "B1",
+          "priceCents": 400,
+          "categoryUuid": "cat-0001",
+          "imageHash": "8f4a2c1b",
+          "at": 1794000401000,
+          "seq": 136,
+          "dirty": 1,
+          "syncSeq": 136
+        },
+        {
+          "uuid": "p-0002",
+          "name": "Mate",
+          "barcode": "B2",
+          "priceCents": 200,
+          "at": 1794000300000,
+          "seq": 120,
+          "dirty": 0,
+          "syncSeq": 120
+        }
+      ]
+    },
+    "stock": [
+      {
+        "productUuid": "p-0001",
+        "locationId": "loc-main0001",
+        "quantity": 9,
+        "at": 1794000401000,
+        "seq": 136,
+        "dirty": 1,
+        "reason": "sale"
+      },
+      {
+        "productUuid": "p-0002",
+        "locationId": "loc-north001",
+        "quantity": 4,
+        "at": 1794000402000,
+        "seq": 0,
+        "dirty": 1,
+        "reason": "transfer-from:loc-main0001"
+      },
+      {
+        "productUuid": "p-0001",
+        "locationId": "loc-main0001",
+        "quantity": 9,
+        "at": 1794000100000,
+        "seq": 130,
+        "dirty": 0,
+        "reason": "manual"
+      }
+    ],
+    "sales": {
+      "orders": [
+        {
+          "uuid": "o-0200",
+          "orderId": "ORD-main-7",
+          "locationId": "loc-main0001",
+          "soldAt": 1794000403000,
+          "paymentMethod": "CARD",
+          "itemCount": 1,
+          "totalCents": 400,
+          "at": 1794000403000,
+          "seq": 0,
+          "dirty": 1
+        }
+      ],
+      "lines": [
+        {
+          "uuid": "l-0200",
+          "orderUuid": "o-0200",
+          "productUuid": "p-0001",
+          "productName": "Coffee",
+          "barcode": "B1",
+          "quantity": 1,
+          "unitPriceCents": 400,
+          "soldAt": 1794000403000,
+          "at": 1794000403000,
+          "seq": 0,
+          "dirty": 1
+        }
+      ]
+    },
+    "requests": [
+      {
+        "uuid": "req-0009",
+        "kind": "product",
+        "targetUuid": "p-0002",
+        "fields": {
+          "priceCents": 250
+        },
+        "note": "from the stall",
+        "at": 1794000404000,
+        "seq": 137,
+        "deviceId": "dev-bbbb00000002",
+        "locationId": "loc-north001",
+        "resolved": 0,
+        "dirty": 0
+      }
+    ],
+    "images": [
+      {
+        "hash": "8f4a2c1b",
+        "ext": "jpg",
+        "bytes": 43210,
+        "at": 1794000401000,
+        "seq": 136,
+        "dirty": 1
+      }
+    ],
+    "tombstones": [
+      {
+        "kind": "product",
+        "uuid": "p-0007",
+        "at": 1794000405000,
+        "seq": 0,
+        "dirty": 1,
+        "reason": "discontinued"
+      }
+    ]
+  },
+  "expect": {
+    "rev": {
+      "format": "crummystock.rev",
+      "version": 2,
+      "revId": "r000138-dev-aaaa00000001",
+      "seq": 138,
+      "prevSeq": 137,
+      "at": 1794000500000,
+      "deviceId": "dev-aaaa00000001",
+      "locationId": "loc-main0001",
+      "kind": "main",
+      "appVersion": "1.4.0",
+      "full": 0,
+      "ops": [
+        {
+          "op": "set",
+          "kind": "category",
+          "uuid": "cat-0002",
+          "at": 1794000400000,
+          "fields": {
+            "name": "Frozen"
+          }
+        },
+        {
+          "op": "set",
+          "kind": "product",
+          "uuid": "p-0001",
+          "at": 1794000401000,
+          "fields": {
+            "name": "Coffee",
+            "barcode": "B1",
+            "priceCents": 400,
+            "categoryUuid": "cat-0001",
+            "imageHash": "8f4a2c1b"
+          }
+        },
+        {
+          "op": "stock",
+          "uuid": "p-0001",
+          "locationId": "loc-main0001",
+          "value": 9,
+          "at": 1794000401000,
+          "reason": "sale"
+        },
+        {
+          "op": "add",
+          "kind": "order",
+          "uuid": "o-0200",
+          "at": 1794000403000,
+          "fields": {
+            "orderId": "ORD-main-7",
+            "locationId": "loc-main0001",
+            "soldAt": 1794000403000,
+            "paymentMethod": "CARD",
+            "itemCount": 1,
+            "totalCents": 400
+          }
+        },
+        {
+          "op": "add",
+          "kind": "line",
+          "uuid": "l-0200",
+          "at": 1794000403000,
+          "fields": {
+            "orderUuid": "o-0200",
+            "productUuid": "p-0001",
+            "productName": "Coffee",
+            "barcode": "B1",
+            "quantity": 1,
+            "unitPriceCents": 400,
+            "soldAt": 1794000403000
+          }
+        },
+        {
+          "op": "del",
+          "kind": "product",
+          "uuid": "p-0007",
+          "reason": "discontinued",
+          "at": 1794000405000
+        },
+        {
+          "op": "image",
+          "row": {
+            "hash": "8f4a2c1b",
+            "ext": "jpg",
+            "bytes": 43210,
+            "at": 1794000401000
+          }
+        }
+      ],
+      "changes": {
+        "catalog": 2,
+        "stock": 1,
+        "sales": 2,
+        "requests": 0,
+        "deletes": 1,
+        "images": 1
+      }
+    }
+  },
+  "assert": "stock keeps only loc-main0001 — the dirty row for loc-north001 is another location's count and a device never publishes one, which is why sending stock is a transfer request (merge-transfer) and not a foreign stock row. The clean product and the clean duplicate stock row are left out. `changes.sales` is 2 because it counts the order and its line. The tombstone is a `del` because this device is the catalogue owner; for a sub the same row becomes a `request` op. Without a hub state every field of a dirty row is sent; collect-ops-diff pins the narrower case."
+}

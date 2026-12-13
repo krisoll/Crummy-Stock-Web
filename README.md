@@ -9,8 +9,9 @@
 # Crummy Stock — Desktop
 
 A standalone, offline browser app for managing a small shop's inventory, promos, and
-sales history. It is the desktop companion to the **Crummy Stock** Android app and can
-exchange backups with it over Wi-Fi.
+sales history. It is the desktop companion to the **Crummy Stock** Android app: the two
+can exchange backups over Wi-Fi, and either can keep a main shop and its branches in
+sync through a private GitHub repository or a shared folder.
 
 The whole app is a single self-contained HTML file. No installation, server, or build
 step is required to run it.
@@ -34,6 +35,9 @@ step is required to run it.
   formatting are included.
 - **Phone transfer** — send a backup to the phone or download the phone's backup over
   the local Wi-Fi network.
+- **Multi-device sync** — keep the main inventory and its branches on the same stock
+  through a private GitHub repository or a shared folder. Stock is tracked per location,
+  branch catalogue edits arrive as requests, and product photos travel by content hash.
 - **Backup and restore** — export/import the same `.zip` format used by the mobile app.
 - **Saving and loading feedback** — a header **Saving… / Saved** status for edits, plus a
   full-screen loader for startup, backup import/export, Excel export, and clearing data.
@@ -56,14 +60,15 @@ step is required to run it.
 ## Quick start
 
 1. Download or clone this repository.
-2. Open **`release/Stock App.html`** in a modern browser (Chrome, Edge, Firefox, or
-   Safari).
+2. Open **`index.html`** in a modern browser (Chrome, Edge, Firefox, or Safari), or use
+   the [live version](https://krisoll.github.io/Crummy-Stock-Web/).
 3. Start adding products, or import a backup from the phone via **⚙ Config → Backup**.
 4. Export a backup regularly.
 
-> **Data is local to this browser and computer.** Use a normal browser window, allow
-> site data, and keep backups. If `file://` storage is blocked by the browser, serve the
-> folder with any static file server and open it over `http://`.
+> **Data is local to this browser and computer by default.** Use a normal browser window,
+> allow site data, and keep backups. If `file://` storage is blocked by the browser, serve
+> the folder with any static file server and open it over `http://`. If you enable sync,
+> the hub keeps its own copy; deleting browser data does not delete that copy.
 
 ## Configuration
 
@@ -76,11 +81,14 @@ The gear menu contains:
 - **Taxes & fees** — general tax rate, card fee rate, and fixed card fee. These are saved
   in the backup and used by the phone for new sales. Existing sales keep their original
   fees.
+- **Sync** — optional multi-device sync through a private GitHub repository or a shared
+  folder; role, location and device names, photos, and the hub address.
 - **Backup** — transfer, export/import, last-backup status, and clear-all-data.
 
 Language and currency overrides are stored in browser `localStorage`; they do not change
 the phone backup. Tax and fee values are written into the backup settings and travel to
-the phone.
+the phone. Sync settings and the GitHub token live in this browser's IndexedDB; the token
+is excluded from backups, `localStorage`, and the repository.
 
 ## Customizing colours
 
@@ -112,33 +120,66 @@ Built-in palettes:
 The phone acts as the server, so the desktop never opens a port. Transfer is not
 encrypted — use it on a trusted local network.
 
+## Multi-device sync
+
+Open **⚙ Config → Sync** and choose a hub:
+
+- **Private GitHub repository** — recommended. Use a fine-grained token limited to that
+  one repository with **Contents: Read & write**. The branch must already exist.
+- **Shared folder** — a folder on storage both devices can reach. Chrome/Edge use the
+  File System Access API; browsers without it can still use GitHub.
+
+Set the first device to **Main inventory**. On each other device, choose
+**Sub-inventory** and give it its own location name.
+
+- The main inventory owns products, prices, categories, promos, and photos.
+- A branch owns its stock and sales; its catalogue edits arrive at main as **requests**
+  to apply.
+- Stock is tracked per location, and the Sync panel lists the hub's locations.
+- **Nothing is uploaded until you press Sync now.** The launch prompt asks first and
+  never syncs on its own.
+- **Sync photos** can be turned off.
+- The GitHub token is kept in this browser's IndexedDB, never in `localStorage`, never
+  in a backup, and never in the repository.
+- The hub holds the shop data unencrypted. Use a private repository or folder and treat
+  its contents as sensitive.
+
+The hub format, merge rules, and transport details are in
+[`docs/SYNC.md`](docs/SYNC.md).
+
 ## Data and backups
 
 - Inventory, photos, categories, promos, tags, sales history, and settings are stored in
   the browser's IndexedDB on this computer.
-- Nothing is synced automatically to the cloud.
-- Clearing browser data, using a private window, moving/renaming the app file, or losing
-  the machine can make the data unreachable.
+- Nothing is sent anywhere unless you turn on optional multi-device sync. Sync uploads
+  only when you press **Sync now**.
+- If sync is enabled, the GitHub repository or shared folder keeps its own copy.
+  Clearing browser data, using a private window, moving/renaming the app file, or losing
+  the machine can make the local data unreachable; it does not delete the hub copy.
+  Remove that copy separately.
+- The GitHub token is stored separately in IndexedDB and is never included in a backup.
 - Use **Config → Backup → Export**, or the warning bar's **Export now** button, regularly.
 - The app requests persistent storage from the browser, but that is not a substitute for
   backups.
-- Backups use the Crummy Stock mobile `.zip` format and are compatible with schema
-  version 10.
+- Backups use the Crummy Stock mobile `.zip` format and include the sync fields used by
+  the current mobile app.
 
 ## Project structure
 
 | Path | Purpose |
 |---|---|
-| `release/Stock App.html` | Release app and source of truth |
-| `resources/CrummyStock.lottie` | Logo animation source |
-| `backup/` | Historical backup snapshots |
+| `index.html` | Release app and source of truth |
+| `docs/SYNC.md` | Sync hub format, merge rules, and security notes |
+| `sync-vectors/` | Shared merge fixtures and the Node conformance harness |
 | `docs/screenshots/` | README screenshots |
+| `.github/workflows/sync-vectors.yml` | CI for the shared sync fixtures |
 | `LICENSE` | GNU AGPL v3.0 license text |
 
 ## Tech stack
 
 - Vanilla HTML, CSS, and JavaScript in one self-contained file
 - IndexedDB for local persistence
+- GitHub REST API and the File System Access API for optional multi-device sync
 - [JSZip](https://stuk.github.io/jszip/) for `.zip` backups and XLSX packaging
 - [lottie-web](https://github.com/airbnb/lottie-web) for the animated logo
 - QR code generator by Kazuhiko Arase

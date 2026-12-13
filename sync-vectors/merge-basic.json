@@ -1,0 +1,244 @@
+{
+  "name": "merge-basic",
+  "note": "Catalog flows down, stock flows up. Main publishes the catalog; a sub contributes only a stock row for its own location, and that row must never be mistaken for main's stock. Records remember the seq that wrote them.",
+  "ctx": {
+    "me": {
+      "deviceId": "dev-aaaa00000001",
+      "locationId": "loc-main0001",
+      "role": "main"
+    },
+    "lastAppliedSeq": 0,
+    "nowMs": 1794000900000
+  },
+  "hub": {
+    "format": "crummystock.hub",
+    "version": 1,
+    "hubId": "hub-11223344",
+    "seq": 3,
+    "head": "r000003-dev-aaaa00000001",
+    "snapshotSeq": 0,
+    "snapshotPath": null,
+    "catalogOwner": "dev-aaaa00000001",
+    "mainLocation": "loc-main0001",
+    "locations": [
+      {
+        "locationId": "loc-main0001",
+        "name": "Main shop",
+        "role": "main"
+      },
+      {
+        "locationId": "loc-north001",
+        "name": "North stall",
+        "role": "sub"
+      }
+    ],
+    "devices": [
+      {
+        "deviceId": "dev-aaaa00000001",
+        "locationId": "loc-main0001"
+      }
+    ],
+    "revs": [
+      {
+        "seq": 1,
+        "revId": "r000001-dev-aaaa00000001",
+        "deviceId": "dev-aaaa00000001",
+        "kind": "main",
+        "at": 1794000001000
+      },
+      {
+        "seq": 2,
+        "revId": "r000002-dev-bbbb00000002",
+        "deviceId": "dev-bbbb00000002",
+        "kind": "sub",
+        "at": 1794000002000
+      },
+      {
+        "seq": 3,
+        "revId": "r000003-dev-aaaa00000001",
+        "deviceId": "dev-aaaa00000001",
+        "kind": "main",
+        "at": 1794000003000
+      }
+    ]
+  },
+  "snapshot": null,
+  "revs": [
+    {
+      "format": "crummystock.rev",
+      "version": 1,
+      "revId": "r000001-dev-aaaa00000001",
+      "seq": 1,
+      "prevSeq": 0,
+      "at": 1794000001000,
+      "deviceId": "dev-aaaa00000001",
+      "locationId": "loc-main0001",
+      "kind": "main",
+      "full": true,
+      "catalog": {
+        "categories": [
+          {
+            "uuid": "cat-0001",
+            "name": "Drinks",
+            "at": 1794000001000
+          }
+        ],
+        "products": [
+          {
+            "uuid": "p-0001",
+            "name": "Coffee",
+            "barcode": "B1",
+            "priceCents": 350,
+            "categoryUuid": "cat-0001",
+            "quantitySnapshot": 10,
+            "at": 1794000001000
+          }
+        ]
+      },
+      "stock": [
+        {
+          "productUuid": "p-0001",
+          "locationId": "loc-main0001",
+          "quantity": 10,
+          "at": 1794000001000,
+          "reason": "manual"
+        }
+      ],
+      "deletes": []
+    },
+    {
+      "format": "crummystock.rev",
+      "version": 1,
+      "revId": "r000002-dev-bbbb00000002",
+      "seq": 2,
+      "prevSeq": 1,
+      "at": 1794000002000,
+      "deviceId": "dev-bbbb00000002",
+      "locationId": "loc-north001",
+      "kind": "sub",
+      "full": false,
+      "stock": [
+        {
+          "productUuid": "p-0001",
+          "locationId": "loc-north001",
+          "quantity": 4,
+          "at": 1794000002000,
+          "reason": "sale"
+        }
+      ],
+      "deletes": []
+    },
+    {
+      "format": "crummystock.rev",
+      "version": 1,
+      "revId": "r000003-dev-aaaa00000001",
+      "seq": 3,
+      "prevSeq": 2,
+      "at": 1794000003000,
+      "deviceId": "dev-aaaa00000001",
+      "locationId": "loc-main0001",
+      "kind": "main",
+      "full": false,
+      "catalog": {
+        "products": [
+          {
+            "uuid": "p-0001",
+            "name": "Coffee",
+            "barcode": "B1",
+            "priceCents": 400,
+            "categoryUuid": "cat-0001",
+            "quantitySnapshot": 8,
+            "at": 1794000003000
+          }
+        ]
+      },
+      "stock": [
+        {
+          "productUuid": "p-0001",
+          "locationId": "loc-main0001",
+          "quantity": 8,
+          "at": 1794000003000,
+          "reason": "sale"
+        }
+      ],
+      "deletes": []
+    }
+  ],
+  "local": null,
+  "expect": {
+    "lastAppliedSeq": 3,
+    "conflicts": [],
+    "state": {
+      "catalog": {
+        "categories": [
+          {
+            "uuid": "cat-0001",
+            "name": "Drinks",
+            "at": 1794000001000,
+            "seq": 1,
+            "dirty": 0
+          }
+        ],
+        "productMaterials": [],
+        "productTags": [],
+        "promos": [],
+        "providers": [],
+        "materials": [],
+        "materialEntries": [],
+        "materialEntryLines": [],
+        "tags": [],
+        "products": [
+          {
+            "uuid": "p-0001",
+            "name": "Coffee",
+            "barcode": "B1",
+            "priceCents": 400,
+            "categoryUuid": "cat-0001",
+            "quantitySnapshot": 8,
+            "at": 1794000003000,
+            "seq": 3,
+            "dirty": 0
+          }
+        ]
+      },
+      "stock": [
+        {
+          "productUuid": "p-0001",
+          "locationId": "loc-main0001",
+          "quantity": 8,
+          "at": 1794000003000,
+          "seq": 3,
+          "reason": "sale",
+          "dirty": 0
+        },
+        {
+          "productUuid": "p-0001",
+          "locationId": "loc-north001",
+          "quantity": 4,
+          "at": 1794000002000,
+          "seq": 2,
+          "reason": "sale",
+          "dirty": 0
+        }
+      ],
+      "sales": {
+        "orders": [],
+        "lines": []
+      },
+      "requests": [],
+      "images": [],
+      "tombstones": []
+    },
+    "myStock": [
+      {
+        "productUuid": "p-0001",
+        "locationId": "loc-main0001",
+        "quantity": 8,
+        "at": 1794000003000,
+        "seq": 3,
+        "reason": "sale",
+        "dirty": 0
+      }
+    ]
+  }
+}

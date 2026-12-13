@@ -1,0 +1,195 @@
+{
+  "name": "merge-orphan-stock",
+  "note": "The stall counted three jars before main had published the product at all. A stock row whose product is not in the catalog yet must be kept, not dropped, or the delivery is silently lost — and the same row must still be there once the product arrives two revs later.",
+  "ctx": {
+    "me": {
+      "deviceId": "dev-bbbb00000002",
+      "locationId": "loc-north001",
+      "role": "sub"
+    },
+    "lastAppliedSeq": 0,
+    "nowMs": 1794000900000
+  },
+  "hub": {
+    "format": "crummystock.hub",
+    "version": 1,
+    "hubId": "hub-11223344",
+    "seq": 2,
+    "head": "r000002-dev-aaaa00000001",
+    "snapshotSeq": 0,
+    "snapshotPath": null,
+    "catalogOwner": "dev-aaaa00000001",
+    "mainLocation": "loc-main0001",
+    "locations": [
+      {
+        "locationId": "loc-main0001",
+        "name": "Main shop",
+        "role": "main"
+      },
+      {
+        "locationId": "loc-north001",
+        "name": "North stall",
+        "role": "sub"
+      }
+    ],
+    "devices": [
+      {
+        "deviceId": "dev-bbbb00000002",
+        "locationId": "loc-north001"
+      }
+    ],
+    "revs": [
+      {
+        "seq": 1,
+        "deviceId": "dev-bbbb00000002",
+        "kind": "sub",
+        "at": 1794000001000
+      },
+      {
+        "seq": 2,
+        "deviceId": "dev-aaaa00000001",
+        "kind": "main",
+        "at": 1794000002000
+      }
+    ]
+  },
+  "snapshot": null,
+  "revs": [
+    {
+      "format": "crummystock.rev",
+      "version": 1,
+      "revId": "r000001-dev-bbbb00000002",
+      "seq": 1,
+      "prevSeq": 0,
+      "at": 1794000001000,
+      "deviceId": "dev-bbbb00000002",
+      "locationId": "loc-north001",
+      "kind": "sub",
+      "full": false,
+      "stock": [
+        {
+          "productUuid": "p-0009",
+          "locationId": "loc-north001",
+          "quantity": 3,
+          "at": 1794000001000,
+          "reason": "delivery"
+        }
+      ]
+    },
+    {
+      "format": "crummystock.rev",
+      "version": 1,
+      "revId": "r000002-dev-aaaa00000001",
+      "seq": 2,
+      "prevSeq": 1,
+      "at": 1794000002000,
+      "deviceId": "dev-aaaa00000001",
+      "locationId": "loc-main0001",
+      "kind": "main",
+      "full": false,
+      "catalog": {
+        "categories": [
+          {
+            "uuid": "cat-0009",
+            "name": "Jars",
+            "at": 1794000002000
+          }
+        ],
+        "products": [
+          {
+            "uuid": "p-0009",
+            "name": "Mermelada",
+            "barcode": "B9",
+            "priceCents": 500,
+            "categoryUuid": "cat-0009",
+            "at": 1794000002000
+          }
+        ]
+      },
+      "stock": [
+        {
+          "productUuid": "p-0009",
+          "locationId": "loc-main0001",
+          "quantity": 12,
+          "at": 1794000002000
+        }
+      ]
+    }
+  ],
+  "local": null,
+  "expect": {
+    "lastAppliedSeq": 2,
+    "conflicts": [],
+    "state": {
+      "catalog": {
+        "categories": [
+          {
+            "uuid": "cat-0009",
+            "name": "Jars",
+            "at": 1794000002000,
+            "seq": 2,
+            "dirty": 0
+          }
+        ],
+        "productMaterials": [],
+        "productTags": [],
+        "promos": [],
+        "providers": [],
+        "materials": [],
+        "materialEntries": [],
+        "materialEntryLines": [],
+        "tags": [],
+        "products": [
+          {
+            "uuid": "p-0009",
+            "name": "Mermelada",
+            "barcode": "B9",
+            "priceCents": 500,
+            "categoryUuid": "cat-0009",
+            "at": 1794000002000,
+            "seq": 2,
+            "dirty": 0
+          }
+        ]
+      },
+      "stock": [
+        {
+          "productUuid": "p-0009",
+          "locationId": "loc-main0001",
+          "quantity": 12,
+          "at": 1794000002000,
+          "seq": 2,
+          "reason": "",
+          "dirty": 0
+        },
+        {
+          "productUuid": "p-0009",
+          "locationId": "loc-north001",
+          "quantity": 3,
+          "at": 1794000001000,
+          "seq": 1,
+          "reason": "delivery",
+          "dirty": 0
+        }
+      ],
+      "sales": {
+        "orders": [],
+        "lines": []
+      },
+      "requests": [],
+      "images": [],
+      "tombstones": []
+    },
+    "myStock": [
+      {
+        "productUuid": "p-0009",
+        "locationId": "loc-north001",
+        "quantity": 3,
+        "at": 1794000001000,
+        "seq": 1,
+        "reason": "delivery",
+        "dirty": 0
+      }
+    ]
+  }
+}

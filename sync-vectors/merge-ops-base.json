@@ -1,0 +1,209 @@
+{
+  "name": "merge-ops-base",
+  "note": "Three-way merge with the stored base. The user changed only priceCents; the hub changed only name. The merged row keeps both: the remote name and the local price. The row is still dirty and still carries the local seq, so the next collect offers only the price against the advanced base.",
+  "check": "merge",
+  "hub": {
+    "format": "crummystock.hub",
+    "version": 2,
+    "hubId": "hub-11223344",
+    "seq": 34,
+    "catalogOwner": "dev-a",
+    "mainLocation": "loc-main0001"
+  },
+  "snapshot": {
+    "format": "crummystock.snapshot",
+    "version": 2,
+    "hubId": "hub-11223344",
+    "seq": 30,
+    "at": 1794000200000,
+    "deviceId": "dev-a",
+    "catalog": {
+      "categories": [],
+      "materials": [],
+      "materialEntries": [],
+      "materialEntryLines": [],
+      "productMaterials": [],
+      "productTags": [],
+      "promos": [],
+      "providers": [],
+      "tags": [],
+      "products": [
+        {
+          "uuid": "p-1",
+          "at": 1794000200000,
+          "seq": 30,
+          "dirty": 0,
+          "name": "Coffee",
+          "barcode": "B1",
+          "priceCents": 400,
+          "categoryUuid": "cat-1"
+        }
+      ]
+    },
+    "stock": [],
+    "sales": {
+      "orders": [],
+      "lines": []
+    },
+    "requests": [],
+    "images": [],
+    "tombstones": []
+  },
+  "base": {
+    "catalog": {
+      "categories": [],
+      "materials": [],
+      "materialEntries": [],
+      "materialEntryLines": [],
+      "productMaterials": [],
+      "productTags": [],
+      "promos": [],
+      "providers": [],
+      "tags": [],
+      "products": [
+        {
+          "uuid": "p-1",
+          "at": 1794000200000,
+          "seq": 30,
+          "dirty": 0,
+          "name": "Coffee",
+          "barcode": "B1",
+          "priceCents": 400,
+          "categoryUuid": "cat-1"
+        }
+      ]
+    },
+    "stock": [],
+    "requests": [],
+    "images": [],
+    "tombstones": [],
+    "sales": {
+      "orders": [],
+      "lines": []
+    }
+  },
+  "local": {
+    "catalog": {
+      "categories": [],
+      "materials": [],
+      "materialEntries": [],
+      "materialEntryLines": [],
+      "productMaterials": [],
+      "productTags": [],
+      "promos": [],
+      "providers": [],
+      "tags": [],
+      "products": [
+        {
+          "uuid": "p-1",
+          "at": 1794000200300,
+          "seq": 0,
+          "dirty": 1,
+          "name": "Coffee",
+          "barcode": "B1",
+          "priceCents": 450,
+          "categoryUuid": "cat-1"
+        }
+      ]
+    },
+    "stock": [],
+    "sales": {
+      "orders": [],
+      "lines": []
+    },
+    "requests": [],
+    "images": [],
+    "tombstones": []
+  },
+  "revs": [
+    {
+      "format": "crummystock.rev",
+      "version": 2,
+      "revId": "r000034-dev-b",
+      "seq": 34,
+      "prevSeq": 33,
+      "at": 1794000200400,
+      "deviceId": "dev-b",
+      "locationId": "loc-main0001",
+      "kind": "main",
+      "appVersion": "web",
+      "full": 0,
+      "ops": [
+        {
+          "op": "set",
+          "kind": "product",
+          "uuid": "p-1",
+          "at": 1794000200400,
+          "fields": {
+            "name": "Coffee beans"
+          }
+        }
+      ],
+      "changes": {
+        "catalog": 1,
+        "stock": 0,
+        "sales": 0,
+        "requests": 0,
+        "deletes": 0,
+        "images": 0
+      }
+    }
+  ],
+  "ctx": {
+    "me": {
+      "deviceId": "dev-phone",
+      "locationId": "loc-main0001",
+      "role": "main"
+    },
+    "lastAppliedSeq": 30,
+    "nowMs": 1794000201000,
+    "appVersion": "android"
+  },
+  "expect": {
+    "lastAppliedSeq": 34,
+    "state": {
+      "catalog": {
+        "categories": [],
+        "materials": [],
+        "materialEntries": [],
+        "materialEntryLines": [],
+        "productMaterials": [],
+        "productTags": [],
+        "promos": [],
+        "providers": [],
+        "tags": [],
+        "products": [
+          {
+            "uuid": "p-1",
+            "at": 1794000200300,
+            "seq": 0,
+            "dirty": 1,
+            "name": "Coffee beans",
+            "barcode": "B1",
+            "priceCents": 450,
+            "categoryUuid": "cat-1"
+          }
+        ]
+      },
+      "stock": [],
+      "sales": {
+        "orders": [],
+        "lines": []
+      },
+      "requests": [],
+      "images": [],
+      "tombstones": []
+    },
+    "conflicts": [
+      {
+        "kind": "product",
+        "uuid": "p-1",
+        "localSeq": 0,
+        "hubSeq": 34,
+        "reason": "local-unpushed"
+      }
+    ],
+    "myStock": []
+  },
+  "assert": "p-1 = { name:\"Coffee beans\", priceCents:450, barcode:\"B1\", categoryUuid:\"cat-1\" }. The local seq (0) and dirty flag stay, because the edit is still unpushed; the conflict is reported because the hub row moved, even though the two edits touch different fields."
+}

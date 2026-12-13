@@ -1,0 +1,276 @@
+{
+  "name": "merge-requests",
+  "note": "A sub's catalog edit does not touch the catalog. It becomes a pending request that main can accept or ignore; main's own write at a higher seq marks it resolved. The sub's rename never silently overwrites the shop's price list, and it is never lost either.",
+  "ctx": {
+    "me": {
+      "deviceId": "dev-bbbb00000002",
+      "locationId": "loc-north001",
+      "role": "sub"
+    },
+    "lastAppliedSeq": 0,
+    "nowMs": 1794000900000
+  },
+  "hub": {
+    "format": "crummystock.hub",
+    "version": 1,
+    "hubId": "hub-11223344",
+    "seq": 4,
+    "head": "r000004-dev-aaaa00000001",
+    "snapshotSeq": 0,
+    "snapshotPath": null,
+    "catalogOwner": "dev-aaaa00000001",
+    "mainLocation": "loc-main0001",
+    "locations": [
+      {
+        "locationId": "loc-main0001",
+        "name": "Main shop",
+        "role": "main"
+      },
+      {
+        "locationId": "loc-north001",
+        "name": "North stall",
+        "role": "sub"
+      }
+    ],
+    "devices": [
+      {
+        "deviceId": "dev-bbbb00000002",
+        "locationId": "loc-north001"
+      }
+    ],
+    "revs": [
+      {
+        "seq": 1,
+        "deviceId": "dev-aaaa00000001",
+        "kind": "main",
+        "at": 1794000001000
+      },
+      {
+        "seq": 2,
+        "deviceId": "dev-bbbb00000002",
+        "kind": "sub",
+        "at": 1794000002000
+      },
+      {
+        "seq": 3,
+        "deviceId": "dev-bbbb00000002",
+        "kind": "sub",
+        "at": 1794000003000
+      },
+      {
+        "seq": 4,
+        "deviceId": "dev-aaaa00000001",
+        "kind": "main",
+        "at": 1794000004000
+      }
+    ]
+  },
+  "snapshot": null,
+  "revs": [
+    {
+      "format": "crummystock.rev",
+      "version": 1,
+      "revId": "r000001-dev-aaaa00000001",
+      "seq": 1,
+      "prevSeq": 0,
+      "at": 1794000001000,
+      "deviceId": "dev-aaaa00000001",
+      "locationId": "loc-main0001",
+      "kind": "main",
+      "full": true,
+      "catalog": {
+        "products": [
+          {
+            "uuid": "p-0001",
+            "name": "Coffee",
+            "priceCents": 350,
+            "at": 1794000001000
+          }
+        ]
+      },
+      "stock": [
+        {
+          "productUuid": "p-0001",
+          "locationId": "loc-main0001",
+          "quantity": 10,
+          "at": 1794000001000
+        }
+      ]
+    },
+    {
+      "format": "crummystock.rev",
+      "version": 1,
+      "revId": "r000002-dev-bbbb00000002",
+      "seq": 2,
+      "prevSeq": 1,
+      "at": 1794000002000,
+      "deviceId": "dev-bbbb00000002",
+      "locationId": "loc-north001",
+      "kind": "sub",
+      "full": false,
+      "requests": [
+        {
+          "uuid": "req-0001",
+          "kind": "product",
+          "targetUuid": "p-0001",
+          "fields": {
+            "name": "Café con leche"
+          },
+          "note": "stall sign wording",
+          "at": 1794000002000
+        }
+      ],
+      "stock": [
+        {
+          "productUuid": "p-0001",
+          "locationId": "loc-north001",
+          "quantity": 3,
+          "at": 1794000002000
+        }
+      ]
+    },
+    {
+      "format": "crummystock.rev",
+      "version": 1,
+      "revId": "r000003-dev-bbbb00000002",
+      "seq": 3,
+      "prevSeq": 2,
+      "at": 1794000003000,
+      "deviceId": "dev-bbbb00000002",
+      "locationId": "loc-north001",
+      "kind": "sub",
+      "full": false,
+      "requests": [
+        {
+          "uuid": "req-0002",
+          "kind": "product",
+          "targetUuid": "p-0001",
+          "fields": {
+            "priceCents": 400
+          },
+          "note": "costs more now",
+          "at": 1794000003000
+        }
+      ]
+    },
+    {
+      "format": "crummystock.rev",
+      "version": 1,
+      "revId": "r000004-dev-aaaa00000001",
+      "seq": 4,
+      "prevSeq": 3,
+      "at": 1794000004000,
+      "deviceId": "dev-aaaa00000001",
+      "locationId": "loc-main0001",
+      "kind": "main",
+      "full": false,
+      "catalog": {
+        "products": [
+          {
+            "uuid": "p-0001",
+            "name": "Café con leche",
+            "priceCents": 350,
+            "at": 1794000004000
+          }
+        ]
+      }
+    }
+  ],
+  "local": null,
+  "expect": {
+    "lastAppliedSeq": 4,
+    "conflicts": [],
+    "state": {
+      "catalog": {
+        "categories": [],
+        "productMaterials": [],
+        "productTags": [],
+        "promos": [],
+        "providers": [],
+        "materials": [],
+        "materialEntries": [],
+        "materialEntryLines": [],
+        "tags": [],
+        "products": [
+          {
+            "uuid": "p-0001",
+            "name": "Café con leche",
+            "priceCents": 350,
+            "at": 1794000004000,
+            "seq": 4,
+            "dirty": 0
+          }
+        ]
+      },
+      "stock": [
+        {
+          "productUuid": "p-0001",
+          "locationId": "loc-main0001",
+          "quantity": 10,
+          "at": 1794000001000,
+          "seq": 1,
+          "reason": "",
+          "dirty": 0
+        },
+        {
+          "productUuid": "p-0001",
+          "locationId": "loc-north001",
+          "quantity": 3,
+          "at": 1794000002000,
+          "seq": 2,
+          "reason": "",
+          "dirty": 0
+        }
+      ],
+      "sales": {
+        "orders": [],
+        "lines": []
+      },
+      "requests": [
+        {
+          "uuid": "req-0001",
+          "kind": "product",
+          "targetUuid": "p-0001",
+          "fields": {
+            "name": "Café con leche"
+          },
+          "note": "stall sign wording",
+          "at": 1794000002000,
+          "seq": 2,
+          "deviceId": "dev-bbbb00000002",
+          "locationId": "loc-north001",
+          "resolved": 1,
+          "dirty": 0
+        },
+        {
+          "uuid": "req-0002",
+          "kind": "product",
+          "targetUuid": "p-0001",
+          "fields": {
+            "priceCents": 400
+          },
+          "note": "costs more now",
+          "at": 1794000003000,
+          "seq": 3,
+          "deviceId": "dev-bbbb00000002",
+          "locationId": "loc-north001",
+          "resolved": 0,
+          "dirty": 0
+        }
+      ],
+      "images": [],
+      "tombstones": []
+    },
+    "myStock": [
+      {
+        "productUuid": "p-0001",
+        "locationId": "loc-north001",
+        "quantity": 3,
+        "at": 1794000002000,
+        "seq": 2,
+        "reason": "",
+        "dirty": 0
+      }
+    ]
+  }
+}

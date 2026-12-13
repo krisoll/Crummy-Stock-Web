@@ -1,0 +1,31 @@
+name: Sync vectors
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  sync-vectors:
+    name: Merge fixtures
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Check out
+        uses: actions/checkout@v5
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      # The harness extracts the pure sync engine out of the shipped index.html, so these
+      # fixtures grade the code users actually run - not a separate copy.
+      - name: Run sync vectors
+        run: node sync-vectors/harness.mjs

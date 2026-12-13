@@ -1,0 +1,415 @@
+{
+  "name": "merge-ops",
+  "note": "Two v2 revs from two devices, applied in hub seq order. Rev 11 names only priceCents, so rev 10's name survives until rev 11 names it too: that is the whole point of field-level ops. `rem` subtracts a tag link and leaves a tombstone; the other link added by rev 10 stays. `add` is insert-if-absent, so replaying the same order uuid does not double the takings. A stock `delta` composes with the earlier absolute count, and a request that the record now matches retires itself. Tombstones hide p-gone.",
+  "check": "merge",
+  "hub": {
+    "format": "crummystock.hub",
+    "version": 2,
+    "hubId": "hub-11223344",
+    "seq": 11,
+    "catalogOwner": "dev-a",
+    "mainLocation": "loc-main0001"
+  },
+  "local": {
+    "catalog": {
+      "categories": [],
+      "materials": [],
+      "materialEntries": [],
+      "materialEntryLines": [],
+      "productMaterials": [],
+      "productTags": [],
+      "promos": [],
+      "providers": [],
+      "tags": [],
+      "products": [
+        {
+          "uuid": "p-local",
+          "at": 1794000106000,
+          "seq": 0,
+          "dirty": 1,
+          "name": "Local only",
+          "barcode": "L1",
+          "priceCents": 99,
+          "categoryUuid": ""
+        }
+      ]
+    },
+    "stock": [],
+    "sales": {
+      "orders": [],
+      "lines": []
+    },
+    "requests": [],
+    "images": [],
+    "tombstones": []
+  },
+  "revs": [
+    {
+      "format": "crummystock.rev",
+      "version": 2,
+      "revId": "r000010-dev-a",
+      "seq": 10,
+      "prevSeq": 9,
+      "at": 1794000100000,
+      "deviceId": "dev-a",
+      "locationId": "loc-main0001",
+      "kind": "main",
+      "appVersion": "android",
+      "full": 0,
+      "ops": [
+        {
+          "op": "set",
+          "kind": "category",
+          "uuid": "cat-1",
+          "at": 1794000100000,
+          "fields": {
+            "name": "Drinks"
+          }
+        },
+        {
+          "op": "set",
+          "kind": "product",
+          "uuid": "p-1",
+          "at": 1794000100000,
+          "fields": {
+            "name": "Coffee",
+            "barcode": "B1",
+            "priceCents": 400,
+            "categoryUuid": "cat-1"
+          }
+        },
+        {
+          "op": "add",
+          "kind": "productTag",
+          "uuid": "p-1|t-1",
+          "at": 1794000100000,
+          "fields": {
+            "productUuid": "p-1",
+            "tagUuid": "t-1"
+          }
+        },
+        {
+          "op": "add",
+          "kind": "productTag",
+          "uuid": "p-1|t-2",
+          "at": 1794000100000,
+          "fields": {
+            "productUuid": "p-1",
+            "tagUuid": "t-2"
+          }
+        },
+        {
+          "op": "stock",
+          "uuid": "p-1",
+          "locationId": "loc-main0001",
+          "value": 9,
+          "at": 1794000100000,
+          "reason": "manual"
+        },
+        {
+          "op": "add",
+          "kind": "order",
+          "uuid": "o-1",
+          "at": 1794000100000,
+          "fields": {
+            "orderId": "ORD-1",
+            "locationId": "loc-main0001",
+            "soldAt": 1794000100000,
+            "paymentMethod": "CASH",
+            "itemCount": 1,
+            "totalCents": 400
+          }
+        },
+        {
+          "op": "add",
+          "kind": "line",
+          "uuid": "l-1",
+          "at": 1794000100000,
+          "fields": {
+            "orderUuid": "o-1",
+            "productUuid": "p-1",
+            "productName": "Coffee",
+            "barcode": "B1",
+            "quantity": 1,
+            "unitPriceCents": 400,
+            "soldAt": 1794000100000
+          }
+        },
+        {
+          "op": "del",
+          "kind": "product",
+          "uuid": "p-gone",
+          "reason": "old",
+          "at": 1794000100000
+        }
+      ],
+      "changes": {
+        "catalog": 4,
+        "stock": 1,
+        "sales": 2,
+        "requests": 0,
+        "deletes": 1,
+        "images": 0
+      }
+    },
+    {
+      "format": "crummystock.rev",
+      "version": 2,
+      "revId": "r000011-dev-b",
+      "seq": 11,
+      "prevSeq": 10,
+      "at": 1794000105000,
+      "deviceId": "dev-b",
+      "locationId": "loc-main0001",
+      "kind": "main",
+      "appVersion": "web",
+      "full": 0,
+      "ops": [
+        {
+          "op": "set",
+          "kind": "product",
+          "uuid": "p-1",
+          "at": 1794000105000,
+          "fields": {
+            "priceCents": 450
+          }
+        },
+        {
+          "op": "set",
+          "kind": "product",
+          "uuid": "p-1",
+          "at": 1794000105500,
+          "fields": {
+            "name": "Coffee beans"
+          }
+        },
+        {
+          "op": "rem",
+          "kind": "productTag",
+          "uuid": "p-1|t-2",
+          "at": 1794000105000
+        },
+        {
+          "op": "add",
+          "kind": "order",
+          "uuid": "o-1",
+          "at": 1794000105000,
+          "fields": {
+            "orderId": "ORD-1",
+            "locationId": "loc-main0001",
+            "soldAt": 1794000100000,
+            "paymentMethod": "CASH",
+            "itemCount": 1,
+            "totalCents": 400
+          }
+        },
+        {
+          "op": "stock",
+          "uuid": "p-1",
+          "locationId": "loc-main0001",
+          "delta": 2,
+          "at": 1794000105000,
+          "reason": "restock"
+        },
+        {
+          "op": "request",
+          "row": {
+            "uuid": "q-1",
+            "kind": "product",
+            "targetUuid": "p-1",
+            "fields": {
+              "priceCents": 450
+            },
+            "note": "",
+            "at": 1794000105000,
+            "resolved": 0,
+            "deviceId": "dev-b",
+            "locationId": "loc-main0001"
+          }
+        },
+        {
+          "op": "image",
+          "row": {
+            "hash": "abc123",
+            "ext": "jpg",
+            "bytes": 10,
+            "at": 1794000105000
+          }
+        }
+      ],
+      "changes": {
+        "catalog": 2,
+        "stock": 1,
+        "sales": 1,
+        "requests": 1,
+        "deletes": 1,
+        "images": 1
+      }
+    }
+  ],
+  "ctx": {
+    "me": {
+      "deviceId": "dev-phone",
+      "locationId": "loc-main0001",
+      "role": "main"
+    },
+    "lastAppliedSeq": 0,
+    "nowMs": 1794000110000,
+    "appVersion": "android"
+  },
+  "expect": {
+    "lastAppliedSeq": 11,
+    "state": {
+      "catalog": {
+        "categories": [
+          {
+            "uuid": "cat-1",
+            "at": 1794000100000,
+            "seq": 10,
+            "dirty": 0,
+            "name": "Drinks"
+          }
+        ],
+        "materials": [],
+        "materialEntries": [],
+        "materialEntryLines": [],
+        "productMaterials": [],
+        "productTags": [
+          {
+            "uuid": "p-1|t-1",
+            "productUuid": "p-1",
+            "tagUuid": "t-1",
+            "at": 1794000100000,
+            "seq": 10,
+            "dirty": 0
+          }
+        ],
+        "promos": [],
+        "providers": [],
+        "tags": [],
+        "products": [
+          {
+            "uuid": "p-1",
+            "at": 1794000105500,
+            "seq": 11,
+            "dirty": 0,
+            "name": "Coffee beans",
+            "barcode": "B1",
+            "priceCents": 450,
+            "categoryUuid": "cat-1"
+          },
+          {
+            "uuid": "p-local",
+            "at": 1794000106000,
+            "seq": 0,
+            "dirty": 1,
+            "name": "Local only",
+            "barcode": "L1",
+            "priceCents": 99,
+            "categoryUuid": ""
+          }
+        ]
+      },
+      "stock": [
+        {
+          "productUuid": "p-1",
+          "locationId": "loc-main0001",
+          "quantity": 11,
+          "at": 1794000105000,
+          "seq": 11,
+          "reason": "restock",
+          "dirty": 0
+        }
+      ],
+      "sales": {
+        "orders": [
+          {
+            "orderId": "ORD-1",
+            "locationId": "loc-main0001",
+            "soldAt": 1794000100000,
+            "paymentMethod": "CASH",
+            "itemCount": 1,
+            "totalCents": 400,
+            "at": 1794000100000,
+            "seq": 10,
+            "dirty": 0,
+            "uuid": "o-1"
+          }
+        ],
+        "lines": [
+          {
+            "orderUuid": "o-1",
+            "productUuid": "p-1",
+            "productName": "Coffee",
+            "barcode": "B1",
+            "quantity": 1,
+            "unitPriceCents": 400,
+            "soldAt": 1794000100000,
+            "at": 1794000100000,
+            "seq": 10,
+            "dirty": 0,
+            "uuid": "l-1"
+          }
+        ]
+      },
+      "requests": [
+        {
+          "uuid": "q-1",
+          "kind": "product",
+          "targetUuid": "p-1",
+          "fields": {
+            "priceCents": 450
+          },
+          "note": "",
+          "at": 1794000105000,
+          "seq": 11,
+          "deviceId": "dev-b",
+          "locationId": "loc-main0001",
+          "resolved": 1,
+          "dirty": 0
+        }
+      ],
+      "images": [
+        {
+          "hash": "abc123",
+          "ext": "jpg",
+          "bytes": 10,
+          "at": 1794000105000,
+          "seq": 11,
+          "dirty": 0
+        }
+      ],
+      "tombstones": [
+        {
+          "kind": "productTag",
+          "uuid": "p-1|t-2",
+          "at": 1794000105000,
+          "seq": 11,
+          "reason": "",
+          "dirty": 0
+        },
+        {
+          "kind": "product",
+          "uuid": "p-gone",
+          "at": 1794000100000,
+          "seq": 10,
+          "reason": "old",
+          "dirty": 0
+        }
+      ]
+    },
+    "conflicts": [],
+    "myStock": [
+      {
+        "productUuid": "p-1",
+        "locationId": "loc-main0001",
+        "quantity": 11,
+        "at": 1794000105000,
+        "seq": 11,
+        "reason": "restock",
+        "dirty": 0
+      }
+    ]
+  },
+  "assert": "p-1 = { name:\"Coffee beans\", priceCents:450 }, with both categoryUuid and barcode from rev 10. The tag set is t-1 only, and a productTag tombstone for p-1|t-2 is present. Stock at loc-main0001 is 11 (9 then +2). One order o-1 and one line l-1. q-1 is resolved because p-1.seq(11) >= q-1.seq(11) and priceCents matches. p-gone is hidden by its tombstone. p-local was never on the hub, so it survives as this device's unpushed work."
+}

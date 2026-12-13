@@ -1,0 +1,49 @@
+{
+  "name": "ids-assignment",
+  "check": "ids",
+  "note": "Legacy records have device-local integer ids and no uuid. The first pass of sync hydration gives every record a uuid and an `at`, leaves records that already have a uuid alone, and is idempotent — running it twice must not renumber the shop. Integer ids stay put: they are local foreign keys. `priceFormatted`, `isOutOfStock` and `isLowStock` are derived and are not touched. Orders and sale lines also gain a `uuid` because `ORD-<base36 time>-<counter>` restarts its counter every process and can collide across two installs.",
+  "nowMs": 1794000000000,
+  "uuidPattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+  "dbIn": {
+    "format": "stockapplication.backup",
+    "version": 1,
+    "schemaVersion": 10,
+    "categories": [
+      { "id": 3, "name": "Pins" },
+      { "id": 4, "name": "Sticker", "uuid": "11111111-2222-4222-8222-333333333333" }
+    ],
+    "products": [
+      { "id": 8, "barcode": "LOC-38070752", "name": "Deltarune Kriss pin", "priceCents": 500000, "priceFormatted": "$5,000", "quantity": 5, "categoryId": 3, "imagePath": "img-mw4stcav-8.jpg", "isOutOfStock": false, "isLowStock": true, "favourite": false },
+      { "id": 9, "barcode": "LOC-45740649", "name": "TADC-Ribbit amarilla", "priceCents": 80000, "quantity": 7, "categoryId": 4, "imagePath": "img-mw4su0ge-9.jpg", "isOutOfStock": false, "isLowStock": false, "favourite": true, "uuid": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee", "at": 1790000000000, "dirty": 0 }
+    ],
+    "tags": [{ "id": 1, "name": "imported" }],
+    "productTags": [{ "productId": 8, "tagId": 1 }],
+    "promos": [{ "id": 2, "name": "Tea time", "kind": "CATEGORY", "categoryId": 3, "productIds": [], "discountType": "PERCENT", "discountPercentBasisPoints": 1000, "enabled": true, "startsAt": null, "endsAt": null }],
+    "orders": [
+      { "orderId": "ORD-2026-0001", "soldAt": 1793989153000, "paymentMethod": "CASH", "itemsSubtotalCents": 1200000, "totalCents": 1200000, "itemCount": 2, "note": "Online order" },
+      { "uuid": "ffffffff-0000-4000-8000-000000000000", "orderId": "ORD-2026-0002", "soldAt": 1793989200000, "paymentMethod": "CARD", "totalCents": 50000, "itemCount": 1 }
+    ],
+    "sales": [
+      { "id": 10000, "productId": 8, "productName": "Deltarune Kriss pin", "barcode": "LOC-38070752", "quantity": 2, "unitPriceCents": 600000, "soldAt": 1793989153000, "orderId": "ORD-2026-0001" },
+      { "id": 10001, "productId": 9, "productName": "TADC-Ribbit amarilla", "barcode": "LOC-45740649", "quantity": 1, "unitPriceCents": 80000, "soldAt": 1793989200000, "orderId": "ORD-2026-0002" }
+    ],
+    "legacySales": [{ "id": 77, "productId": 8, "quantity": 1, "unitPriceCents": 500000, "soldAt": 1793000000000, "orderId": "" }],
+    "settings": { "settingsVersion": 1, "currencyId": "usd" }
+  },
+  "expect": {
+    "counts": {
+      "categories": 2, "products": 2, "tags": 1, "productTags": 1, "promos": 1, "orders": 2, "sales": 2, "legacySales": 1
+    },
+    "preservedUuids": [
+      { "where": "categories", "index": 1, "uuid": "11111111-2222-4222-8222-333333333333" },
+      { "where": "products", "index": 1, "uuid": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee" },
+      { "where": "orders", "index": 1, "uuid": "ffffffff-0000-4000-8000-000000000000" }
+    ],
+    "preservedAt": [{ "where": "products", "index": 1, "at": 1790000000000 }],
+    "newlyStamped": { "where": "products", "index": 0, "at": 1794000000000, "dirty": 1, "syncSeq": 0 },
+    "preservedFields": [{ "where": "products", "index": 0, "id": 8, "barcode": "LOC-38070752", "priceCents": 500000, "quantity": 5, "categoryId": 3, "favourite": false, "priceFormatted": "$5,000" }],
+    "linesLinkToOrders": true,
+    "productTagsGetCompositeUuid": true,
+    "stableOnSecondRun": true
+  }
+}

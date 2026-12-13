@@ -114,7 +114,7 @@ video{width:100%;border-radius:10px;background:#000}
 </header>
 <div class="storageWarn" role="note">
   <div class="box">
-    <span class="g"><span class="warnIcon">⚠</span> <b id="warnTitle">Local data only.</b> <span id="warnStorage">Inventory, photos, and sales are stored in this browser on this computer — not in the cloud. Clearing browser data, using private browsing, or moving the app file can erase them.</span><span class="mut" id="warnBlocked"></span><span class="mut" id="warnLast"></span></span>
+    <span class="g"><span class="warnIcon">⚠</span> <b id="warnTitle">Local data first.</b> <span id="warnStorage">Inventory, photos, and sales are stored in this browser on this computer. Sync is optional and uploads only when you press Sync now. Clearing browser data, using private browsing, or moving the app file can erase the local copy.</span><span class="mut" id="warnBlocked"></span><span class="mut" id="warnLast"></span></span>
     <button class="sm alt" id="warnOpen">Backup options</button>
     <button class="sm" id="warnExport">Export now</button>
   </div>
@@ -2452,8 +2452,8 @@ var LAST_BACKUP=0;
 var LANG='en',LANG_SETTING='auto',STORAGE_BLOCKED=false;
 var I18N={es:{
 /* shell and storage warning */
-'Local data only.':'Solo datos locales.',
-'Inventory, photos, and sales are stored in this browser on this computer — not in the cloud. Clearing browser data, using private browsing, or moving the app file can erase them.':'El inventario, las fotos y las ventas se guardan en este navegador y en este equipo, no en la nube. Borrar los datos del navegador, usar una ventana privada o mover el archivo de la app puede eliminarlos.',
+'Local data first.':'Datos locales primero.',
+'Inventory, photos, and sales are stored in this browser on this computer. Sync is optional and uploads only when you press Sync now. Clearing browser data, using private browsing, or moving the app file can erase the local copy.':'El inventario, las fotos y las ventas se guardan en este navegador y en este equipo. La sincronización es opcional y solo sube datos cuando tocas Sincronizar ahora. Borrar los datos del navegador, usar una ventana privada o mover el archivo de la app puede borrar la copia local.',
 'Backup options':'Opciones de copia',
 'Export now':'Exportar ahora',
 'This browser is blocking local storage. Changes will be lost when the page closes. Open the app in a normal browser window and allow site data.':'Este navegador está bloqueando el almacenamiento local. Los cambios se perderán al cerrar la página. Abre la app en una ventana normal y permite los datos del sitio.',
@@ -2819,7 +2819,134 @@ var I18N={es:{
 'Send failed.':'Error al enviar.',
 'Download failed.':'Error al descargar.',
 'Send this backup to {base} using code {code}? This replaces the inventory on the phone.':'¿Enviar esta copia a {base} con el código {code}? Esto reemplaza el inventario del teléfono.',
-'Backup sent to phone':'Copia enviada al teléfono'
+'Backup sent to phone':'Copia enviada al teléfono',
+'{n} changes sent':'{n} cambios enviados',
+'{n} changes waiting':'{n} cambios pendientes',
+'{n} hours ago':'hace {n} horas',
+'{n} minutes ago':'hace {n} minutos',
+'{n} open':'{n} abiertas',
+'{n} photos downloaded':'{n} fotos descargadas',
+'{n} products':'{n} productos',
+'{n} revisions read':'{n} revisiones leídas',
+'{n} units received':'{n} unidades recibidas',
+'A snapshot file has an unknown format.':'Un archivo de instantánea tiene un formato desconocido.',
+'A snapshot was written by a newer version of the app.':'Una instantánea fue escrita por una versión más nueva de la app.',
+'A sync file has an unknown format. Stop and update the app.':'Un archivo de sincronización tiene un formato desconocido. Detente y actualiza la app.',
+'A sync file was written by a newer version of the app.':'Un archivo de sincronización fue escrito por una versión más nueva de la app.',
+'A sync revision is not valid JSON.':'Una revisión de sincronización no es JSON válido.',
+'A token is saved. Leave empty to keep it.':'Hay un token guardado. Déjalo vacío para conservarlo.',
+'Access token':'Token de acceso',
+'Already up to date':'Ya está al día',
+'Apply':'Aplicar',
+'Ask to sync when the app opens':'Preguntar si sincronizar al abrir la app',
+'Branch':'Rama',
+'Change applied':'Cambio aplicado',
+'Change to {name}':'Cambio en {name}',
+'Choose a destination.':'Elige un destino.',
+'Choose a product.':'Elige un producto.',
+'Choose folder…':'Elegir carpeta…',
+'Choose the hub repository or folder first.':'Primero elige el repositorio o la carpeta del hub.',
+'Choose the sync folder first.':'Primero elige la carpeta de sincronización.',
+'Conflicts found on the last pull':'Conflictos encontrados en la última descarga',
+'Could not open that folder: {msg}':'No se pudo abrir esa carpeta: {msg}',
+'Could not save the sync settings':'No se pudieron guardar los ajustes de sincronización',
+'Destination':'Destino',
+'Device {device} · location {location}':'Dispositivo {device} · ubicación {location}',
+'Device name':'Nombre del dispositivo',
+'Disconnect this device':'Desconectar este dispositivo',
+'Disconnect this device from its hub? The inventory stays here; only the sync link is removed.':'¿Desconectar este dispositivo de su hub? El inventario se queda aquí; solo se elimina el enlace de sincronización.',
+'e.g. weekend restock':'p. ej. reposición del fin de semana',
+'Enable sync':'Activar sincronización',
+'Enter how many units to send.':'Escribe cuántas unidades enviar.',
+'Enter the repository as owner/name, for example jadok/stock-hub.':'Escribe el repositorio como dueño/nombre, por ejemplo jadok/stock-hub.',
+'Enter the repository as owner/name.':'Escribe el repositorio como dueño/nombre.',
+'Everything here is resolved.':'Aquí todo está resuelto.',
+'Folder':'Carpeta',
+'Folder inside the repository':'Carpeta dentro del repositorio',
+'Folder selected':'Carpeta seleccionada',
+'GitHub refused access (403). The token needs Contents read and write on this repo.':'GitHub rechazó el acceso (403). El token necesita lectura y escritura de Contenidos en este repositorio.',
+'Hub id':'Id del hub',
+'just now':'ahora mismo',
+'Kept this device’s unpushed change (revision {local}) over the hub revision {hub}.':'Se conservó el cambio sin enviar de este dispositivo (revisión {local}) sobre la revisión {hub} del hub.',
+'Last applied revision':'Última revisión aplicada',
+'Last sync: {when}':'Última sincronización: {when}',
+'Location name':'Nombre de la ubicación',
+'Locations':'Ubicaciones',
+'main':'principal',
+'Main inventory (owns the catalog)':'Inventario principal (es dueño del catálogo)',
+'Main shop':'Tienda principal',
+'never':'nunca',
+'none chosen':'ninguna elegida',
+'not joined':'sin conectar',
+'Nothing is waiting.':'No hay nada pendiente.',
+'off':'desactivada',
+'on':'activada',
+'Pending requests':'Solicitudes pendientes',
+'Permission to use that folder was not given.':'No se dio permiso para usar esa carpeta.',
+'Photos are not synced. Products keep their names and prices, but a photo taken on one device stays there.':'Las fotos no se sincronizan. Los productos conservan nombres y precios, pero una foto tomada en un dispositivo se queda ahí.',
+'Private by design.':'Privado por diseño.',
+'Pull only':'Solo descargar',
+'Push everything':'Enviar todo',
+'Push only':'Solo enviar',
+'Reading the hub…':'Leyendo el hub…',
+'Receive':'Recibir',
+'Repository (owner/name)':'Repositorio (dueño/nombre)',
+'Repository or file not found (404): {msg}':'Repositorio o archivo no encontrado (404): {msg}',
+'Role':'Rol',
+'Save settings':'Guardar ajustes',
+'Send stock':'Enviar stock',
+'Send stock to another location':'Enviar stock a otra ubicación',
+'Sending changes…':'Enviando cambios…',
+'sub':'secundaria',
+'Sub-inventory (own stock and sales)':'Inventario secundario (stock y ventas propios)',
+'Sync':'Sincronización',
+'Sync failed: {msg}':'Falló la sincronización: {msg}',
+'Sync from {name}':'Sincronización desde {name}',
+'Sync is {state}':'La sincronización está {state}',
+'Sync is already running':'La sincronización ya está en curso',
+'Sync is off. Turn it on first.':'La sincronización está desactivada. Actívala primero.',
+'Sync moves the shop between your own devices through a private GitHub repository or a folder you choose. There is no account, no telemetry and no background job: nothing leaves this computer until you press a button.':'La sincronización mueve la tienda entre tus propios dispositivos mediante un repositorio privado de GitHub o una carpeta que elijas. No hay cuenta, ni telemetría, ni tareas en segundo plano: nada sale de este computador hasta que presiones un botón.',
+'Sync now':'Sincronizar ahora',
+'Sync photos':'Sincronizar fotos',
+'Sync settings saved':'Ajustes de sincronización guardados',
+'Sync with the hub now? Nothing is uploaded until you press OK.':'¿Sincronizar con el hub ahora? No se sube nada hasta que presiones Aceptar.',
+'That folder or repository is not a Crummy Stock hub.':'Esa carpeta o repositorio no es un hub de Crummy Stock.',
+'That product is not on this device yet. Sync again after the product arrives.':'Ese producto aún no está en este dispositivo. Sincroniza otra vez cuando llegue el producto.',
+'That transfer has no units.':'Esa transferencia no tiene unidades.',
+'That transfer is addressed to another location.':'Esa transferencia está dirigida a otra ubicación.',
+'That transfer was already received.':'Esa transferencia ya fue recibida.',
+'The branch {branch} has no commits yet.':'La rama {branch} todavía no tiene confirmaciones.',
+'The first device to sync must be the main inventory. Set this device to main, sync once, then add the others.':'El primer dispositivo en sincronizar debe ser el inventario principal. Pon este dispositivo como principal, sincroniza una vez y después agrega los demás.',
+'The hub changed while pushing.':'El hub cambió mientras se enviaba.',
+'The hub changed; retrying…':'El hub cambió; reintentando…',
+'The hub file is not valid JSON.':'El archivo del hub no es JSON válido.',
+'The hub identity changed. Check that you opened the right repository or folder.':'La identidad del hub cambió. Verifica que abriste el repositorio o la carpeta correctos.',
+'The hub is damaged: a revision has no kind.':'El hub está dañado: una revisión no tiene tipo.',
+'The hub is damaged: a revision is missing. Nothing was changed here.':'El hub está dañado: falta una revisión. Aquí no se cambió nada.',
+'The hub is damaged: a revision number does not match its index.':'El hub está dañado: un número de revisión no coincide con su índice.',
+'The hub is empty or was removed. Nothing was changed here.':'El hub está vacío o fue eliminado. Aquí no se cambió nada.',
+'The hub is missing {path}.':'Al hub le falta {path}.',
+'The hub snapshot is not valid JSON.':'La instantánea del hub no es JSON válido.',
+'The hub was written by a newer version of the app. Update this app before syncing.':'El hub fue escrito por una versión más nueva de la app. Actualiza esta app antes de sincronizar.',
+'The page can only open a folder you pick. On a Windows share, pick it once here; the browser remembers the permission.':'La página solo puede abrir una carpeta que elijas. En un recurso compartido de Windows, elígela una vez aquí; el navegador recuerda el permiso.',
+'The repository holds the shop data unencrypted. Use a private repository, a token limited to that repository, and rotate the token if it is ever exposed.':'El repositorio guarda los datos de la tienda sin cifrar. Usa un repositorio privado, un token limitado a ese repositorio y cámbialo si alguna vez queda expuesto.',
+'The token was rejected. Check it in GitHub and try again.':'El token fue rechazado. Revísalo en GitHub e inténtalo de nuevo.',
+'The units leave this location now and are added at the destination when that device receives the transfer.':'Las unidades salen de esta ubicación ahora y se suman en el destino cuando ese dispositivo reciba la transferencia.',
+'There are only {n} units here.':'Aquí solo hay {n} unidades.',
+'This browser cannot open a folder. Use Chrome or Edge, or sync with a GitHub repository instead.':'Este navegador no puede abrir una carpeta. Usa Chrome o Edge, o sincroniza con un repositorio de GitHub.',
+'This browser cannot open a folder. Use Chrome or Edge, or use GitHub.':'Este navegador no puede abrir una carpeta. Usa Chrome o Edge, o usa GitHub.',
+'This computer':'Este computador',
+'This device':'Este dispositivo',
+'This device has never synced.':'Este dispositivo nunca se ha sincronizado.',
+'This device is no longer connected to a hub':'Este dispositivo ya no está conectado a un hub',
+'This request cannot be applied here.':'Esta solicitud no se puede aplicar aquí.',
+'Transfer of {n} units':'Transferencia de {n} unidades',
+'Transfer queued. Use Sync now to send it.':'Transferencia en cola. Usa Sincronizar ahora para enviarla.',
+'Use a fine-grained token limited to this one repository with Contents read and write. The token is kept on this computer only, never in a backup and never in the repository.':'Usa un token fine-grained limitado a este repositorio con lectura y escritura de Contenidos. El token se guarda solo en este computador, nunca en una copia ni en el repositorio.',
+'waiting':'en espera',
+'waiting for main':'esperando a la principal',
+'Where the hub lives':'Dónde vive el hub',
+'Working…':'Trabajando…'
 }};
 function resolveLang(setting){
   if(setting==='es'||setting==='en')return setting;
@@ -3009,8 +3136,8 @@ function initLanguage(){
 }
 function applyLanguage(){
   document.documentElement.lang=LANG;
-  var wt=$('#warnTitle');if(wt)wt.textContent=t('Local data only.');
-  var ws=$('#warnStorage');if(ws)ws.textContent=t('Inventory, photos, and sales are stored in this browser on this computer — not in the cloud. Clearing browser data, using private browsing, or moving the app file can erase them.');
+  var wt=$('#warnTitle');if(wt)wt.textContent=t('Local data first.');
+  var ws=$('#warnStorage');if(ws)ws.textContent=t('Inventory, photos, and sales are stored in this browser on this computer. Sync is optional and uploads only when you press Sync now. Clearing browser data, using private browsing, or moving the app file can erase the local copy.');
   var wb=$('#warnBlocked');if(wb)wb.textContent=STORAGE_BLOCKED?t('This browser is blocking local storage. Changes will be lost when the page closes. Open the app in a normal browser window and allow site data.'):'';
   updateBackupReminder();
   var wo=$('#warnOpen');if(wo)wo.textContent=t('Backup options');
@@ -3302,7 +3429,7 @@ function inv(){
   $('#fc').onchange=function(e){S.cat=e.target.value;inv()};$('#ff').onchange=function(e){S.filter=e.target.value;inv()};
   $('#add').onclick=function(){edit(null)};$('#scan').onclick=scan;
   $('.grid').onclick=function(e){var a=e.target.closest('[data-a]');if(!a)return;var id=+a.closest('.card').dataset.id,p=S.db.products.find(function(x){return x.id===id});
-    if(a.dataset.a==='edit')edit(p);else{p.quantity=Math.max(0,p.quantity+(a.dataset.a==='inc'?1:-1));flags(p);save();inv()}};
+    if(a.dataset.a==='edit')edit(p);else{p.quantity=Math.max(0,p.quantity+(a.dataset.a==='inc'?1:-1));syncTouchStock(p);flags(p);save();inv()}};
 }
 
 /* ---------- sales history ---------- */
@@ -3605,20 +3732,31 @@ function edit(p){
     });
   };
   $('#f_c2').onclick=function(){d.close()};
-  if(!n)$('#f_x').onclick=function(){if(confirm(t('Delete "{name}"?',{name:p.name}))){S.db.products=S.db.products.filter(function(x){return x.id!==p.id});S.db.productTags=S.db.productTags.filter(function(t){return t.productId!==p.id});delete S.imgs[p.imagePath];save();d.close();render()}};
+  if(!n)$('#f_x').onclick=function(){if(confirm(t('Delete "{name}"?',{name:p.name}))){syncDeleteTombstone('product',p);S.db.products=S.db.products.filter(function(x){return x.id!==p.id});S.db.productTags=S.db.productTags.filter(function(t){return t.productId!==p.id});delete S.imgs[p.imagePath];save();d.close();render()}};
   $('#f_s').onclick=function(){
     var name=$('#f_n').value.trim(),code=$('#f_b').value.trim().toUpperCase();
     if(!name){toast(t('Name is required'));return}
     if(!code){toast(t('Code is required'));return}
     if(S.db.products.some(function(x){return x.barcode===code&&(n||x.id!==p.id)})){toast(t('That code is already used'));return}
     var catVal=$('#f_c').value;
+    var before=n?null:{name:p.name,barcode:p.barcode,priceCents:p.priceCents,categoryId:p.categoryId,quantity:p.quantity};
+    var oldLinks=n?[]:S.db.productTags.filter(function(x){return x.productId===p.id});
     var o=n?{id:nextId(S.db.products)}:p;
     o.name=name;o.barcode=code;o.priceCents=Math.round((parseFloat($('#f_p').value)||0)*100);o.quantity=Math.max(0,parseInt($('#f_q').value,10)||0);o.categoryId=catVal===''?null:+catVal;
-    if(newImg){if(o.imagePath)delete S.imgs[o.imagePath];o.imagePath='img-'+Date.now().toString(36)+'-'+o.id+'.jpg';S.imgs[o.imagePath]=newImg}
+    if(newImg){if(o.imagePath)delete S.imgs[o.imagePath];o.imagePath='img-'+Date.now().toString(36)+'-'+o.id+'.jpg';S.imgs[o.imagePath]=newImg;syncSetProductImage(o,newImg)}
     else if(n)o.imagePath=null;
     flags(o);if(n)S.db.products.push(o);
     S.db.productTags=S.db.productTags.filter(function(t){return t.productId!==o.id});
-    d.querySelectorAll('.tg input:checked').forEach(function(c){var t=S.db.tags.find(function(g){return g.name===c.value});if(t)S.db.productTags.push({productId:o.id,tagId:t.id})});
+    var nowLinks=[];
+    d.querySelectorAll('.tg input:checked').forEach(function(c){var g=S.db.tags.find(function(x){return x.name===c.value});if(g){var link=syncTouch({productId:o.id,tagId:g.id,uuid:syncCatUuid('product',o.id)+'|'+syncCatUuid('tag',g.id)});S.db.productTags.push(link);nowLinks.push(link)}});
+    oldLinks.forEach(function(l){if(!nowLinks.some(function(x){return x.uuid===l.uuid}))syncDeleteTombstone('productTag',{uuid:l.uuid})});
+    nowLinks.forEach(function(l){if(!oldLinks.some(function(x){return x.uuid===l.uuid}))syncQueueLinkRequest(l.productId,l.tagId)});
+    var catChanged=!before||!!newImg||before.name!==o.name||before.barcode!==o.barcode||before.priceCents!==o.priceCents||before.categoryId!==o.categoryId;
+    var stockChanged=!before||before.quantity!==o.quantity;
+    if(catChanged)syncCatalogEdit('products',o,['name','barcode','priceCents','categoryId'].concat(newImg?['imageHash']:[]));
+    /* A quantity change is stock, not catalogue. On a sub the rename above just left as a
+       request and cleared the dirty flag; the count still has to travel on its own flag. */
+    if(stockChanged)syncTouchStock(o);
     save();d.close();render();toast(t('Saved'))};
   d.showModal();
 }
@@ -3629,11 +3767,11 @@ function cats(){
     '<div class="bar"><input id="n_'+key+'" placeholder="'+esc(key==='categories'?t('New category…'):t('New tag…'))+'"><button data-k="'+key+'" data-a="add">'+t('Add')+'</button></div>'}
   $('#main').innerHTML=list('categories',t('Categories'),S.db.categories)+list('tags',t('Tags'),S.db.tags);
   $('#main').onclick=function(e){var b=e.target.closest('button');if(!b)return;var k=b.dataset.k;if(k!=='categories'&&k!=='tags')return;var arr=S.db[k];if(!arr)return;var id=+b.dataset.id;
-    if(b.dataset.a==='add'){var v=$('#n_'+k).value.trim();if(!v)return;arr.push({id:nextId(arr),name:v})}
-    else if(b.dataset.a==='ren'){var x=arr.find(function(i){return i.id===id}),v2=prompt(t('New name'),x.name);if(!v2||!v2.trim())return;x.name=v2.trim()}
+    if(b.dataset.a==='add'){var v=$('#n_'+k).value.trim();if(!v)return;var added=syncTouch({id:nextId(arr),name:v});arr.push(added);syncCatalogEdit(k,added)}
+    else if(b.dataset.a==='ren'){var x=arr.find(function(i){return i.id===id}),v2=prompt(t('New name'),x.name);if(!v2||!v2.trim())return;x.name=v2.trim();syncCatalogEdit(k,x)}
     else{var used=k==='categories'?S.db.products.some(function(p){return p.categoryId===id}):false;
       if(used){toast(t('Move its products to another category first'));return}
-      if(!confirm(t('Remove it?')))return;S.db[k]=arr.filter(function(i){return i.id!==id});if(k==='tags')S.db.productTags=S.db.productTags.filter(function(t){return t.tagId!==id})}
+      if(!confirm(t('Remove it?')))return;var gone=arr.find(function(i){return i.id===id});if(gone)syncDeleteTombstone(k==='categories'?'category':'tag',gone);S.db[k]=arr.filter(function(i){return i.id!==id});if(k==='tags')S.db.productTags=S.db.productTags.filter(function(t){return t.tagId!==id})}
     save();cats()};
 }
 
@@ -3739,6 +3877,7 @@ function editPromo(p){
   $('#pr_cancel').onclick=function(){d.close()};
   if(!n)$('#pr_del').onclick=function(){
     if(!confirm(t('Delete "{name}"? Past sales that used it keep their discount.',{name:p.name})))return;
+    syncDeleteTombstone('promo',p);
     S.db.promos=S.db.promos.filter(function(x){return x.id!==p.id});
     save();d.close();promos();toast(t('Promo deleted'));
   };
@@ -3770,6 +3909,8 @@ function editPromo(p){
     o.enabled=$('#pr_on').checked;
     o.startsAt=starts;o.endsAt=ends;
     if(n)S.db.promos.push(o);
+    syncTouch(o);
+    syncCatalogEdit('promos',o);
     save();d.close();promos();toast(n?t('Promo added'):t('Promo saved'));
   };
   d.showModal();
@@ -3999,9 +4140,9 @@ function getFromPhone(){
 }
 
 function config(){
-  var sections=[['theme',t('Theme')],['lang',t('Language')],['currency',t('Currency')],['fees',t('Taxes & fees')],['data',t('Backup')]];
+  var sections=[['theme',t('Theme')],['lang',t('Language')],['currency',t('Currency')],['fees',t('Taxes & fees')],['sync',t('Sync')],['data',t('Backup')]];
   if(PROFILE==='dev')sections.push(['dev',t('Dev tools')]);
-  var valid=['theme','data','lang','currency','fees'];
+  var valid=['theme','data','lang','currency','fees','sync'];
   if(PROFILE==='dev')valid.push('dev');
   if(valid.indexOf(S.cfg)<0)S.cfg='theme';
   $('#main').innerHTML='<h2>⚙ '+t('Config')+'</h2>'+
@@ -4012,7 +4153,7 @@ function config(){
     b.onclick=function(){S.cfg=b.dataset.c;config()};
   });
   var body=$('#cfg_body');
-  if(S.cfg==='theme')themeView(body);else if(S.cfg==='data')backup(body);else if(S.cfg==='lang')langView(body);else if(S.cfg==='currency')currencyView(body);else if(S.cfg==='fees')feesView(body);else devView(body);
+  if(S.cfg==='theme')themeView(body);else if(S.cfg==='data')backup(body);else if(S.cfg==='lang')langView(body);else if(S.cfg==='currency')currencyView(body);else if(S.cfg==='fees')feesView(body);else if(S.cfg==='sync')syncView(body);else devView(body);
 }
 
 function langView(root){
@@ -4318,6 +4459,8 @@ function importBackupBlob(blob,sourceName){
       });
       return Promise.all(jobs).then(function(){
         setState({backup:db,images:imgs});
+        syncMigrate();
+        syncIndexImages();
         return save().then(function(){return db});
       });
     });
@@ -4369,6 +4512,2306 @@ function initLogo(){
     });
   }catch(e){el.textContent='🛒'}
 }
+/* ---------- sync: multi-device inventories over a private Git repo or a folder ---------- */
+/* A hub is a private repo (default) or a folder holding one shop's data. Every install is a
+   device belonging to one location; one location is main and owns the catalog, the rest are
+   sub-inventories that keep their own stock counts and their own sales. Nothing here runs by
+   itself: bytes cross the network only because someone pressed a button. The rules are
+   docs/SYNC.md, and the merge is graded against sync-vectors/ by the same fixtures the Android
+   app runs, so the two cannot drift apart without a test failing. */
+
+/* SYNC-ENGINE-START */
+/* The sync hub engine — pure on purpose: no DOM, no IndexedDB, no fetch, no Date.now.
+   The same fixtures (sync-vectors/*.json) grade this block and the Android port in
+   SyncMerge.kt/SyncEngine.kt, so the two apps cannot drift apart without a test failing.
+   If they ever disagree, the fixtures win. The contract is docs/SYNC.md.
+   Extracted and run in Node by sync-vectors/harness.mjs — keep it free of app globals. */
+var SYNC_VERSION=2;
+var FMT_HUB='crummystock.hub',FMT_REV='crummystock.rev',FMT_SNAPSHOT='crummystock.snapshot';
+var SYNC_TOMBSTONE_AGE=400*86400000,SYNC_MAX_REVS=200,SYNC_PUSH_TRIES=4,SYNC_LOCK_AGE=60000;
+/* The ten collections a main rev can publish, each with the delete-kind name it answers to. */
+var SYNC_CATALOG=[
+  {key:'categories',kind:'category'},
+  {key:'materials',kind:'material'},
+  {key:'materialEntries',kind:'materialEntry'},
+  {key:'materialEntryLines',kind:'materialEntryLine'},
+  {key:'productMaterials',kind:'productMaterial'},
+  {key:'productTags',kind:'productTag'},
+  {key:'promos',kind:'promo'},
+  {key:'providers',kind:'provider'},
+  {key:'tags',kind:'tag'},
+  {key:'products',kind:'product'}
+];
+var SYNC_CATALOG_KEYS=SYNC_CATALOG.map(function(m){return m.key});
+var SYNC_KIND_OF={};
+SYNC_CATALOG.forEach(function(m){SYNC_KIND_OF[m.key]=m.kind});
+var SYNC_KIND_NAME={};
+SYNC_CATALOG.forEach(function(m){SYNC_KIND_NAME[m.kind]=m.key});
+
+/* ---------- primitives ---------- */
+function syncNum(v){var n=Number(v);return isNaN(n)?0:n}
+function syncStr(v){return v==null?'':String(v)}
+function syncInt(v,d){var n=Math.round(syncNum(v));return isNaN(n)?d:n}
+function syncPad6(n){var s=String(Math.max(0,Math.floor(n)));while(s.length<6)s='0'+s;return s}
+function syncRevName(seq,deviceId){return 'r'+syncPad6(seq)+'-'+syncStr(deviceId).replace(/[^0-9A-Za-z._-]/g,'')}
+function syncRevPath(seq,deviceId){return 'revs/'+syncRevName(seq,deviceId)+'.json'}
+function syncSnapshotPath(seq,deviceId){return 'snapshots/'+syncRevName(seq,deviceId)+'.json'}
+function syncBlobPath(hash,ext){
+  var e=syncStr(ext).toLowerCase().replace(/[^a-z0-9]/g,'');
+  if(!e)e='jpg';
+  return 'blobs/'+syncStr(hash).toLowerCase().replace(/[^0-9a-f]/g,'')+'.'+e;
+}
+function syncPrefix(p){return (syncStr(p||'stock-sync').replace(/[\\/]+$/,'').replace(/^[\\/]+/,'')||'stock-sync')+'/'}
+function syncJoin(prefix,rel){return syncPrefix(prefix)+rel}
+function syncClone(v){return v==null?v:JSON.parse(JSON.stringify(v))}
+/* Canonical text: object keys sorted, arrays left in order. This is what makes "has this
+   record changed?" and the fixture comparisons mean the same thing in both apps. */
+function syncStableStringify(v){
+  if(v===null||v===undefined)return 'null';
+  if(typeof v!=='object')return JSON.stringify(v);
+  if(Array.isArray(v))return '['+v.map(syncStableStringify).join(',')+']';
+  var keys=Object.keys(v).sort();
+  return '{'+keys.map(function(k){return JSON.stringify(k)+':'+syncStableStringify(v[k])}).join(',')+'}';
+}
+
+/* ---------- state ---------- */
+function syncEmptyState(){
+  var st={catalog:{},stock:[],sales:{orders:[],lines:[]},requests:[],images:[],tombstones:[]};
+  SYNC_CATALOG_KEYS.forEach(function(k){st.catalog[k]=[]});
+  return st;
+}
+function syncList(st,key){
+  if(!st)st={};
+  if(key==='stock')return st.stock||(st.stock=[]);
+  if(key==='requests')return st.requests||(st.requests=[]);
+  if(key==='images')return st.images||(st.images=[]);
+  if(key==='tombstones')return st.tombstones||(st.tombstones=[]);
+  if(key==='orders'||key==='lines'){
+    if(!st.sales)st.sales={orders:[],lines:[]};
+    return key==='orders'?(st.sales.orders||(st.sales.orders=[])):(st.sales.lines||(st.sales.lines=[]));
+  }
+  if(!st.catalog)st.catalog={};
+  if(!st.catalog[key])st.catalog[key]=[];
+  return st.catalog[key];
+}
+function syncAllLists(st){
+  var out=[];
+  SYNC_CATALOG_KEYS.forEach(function(k){out.push([k,syncList(st,k)])});
+  out.push(['stock',syncList(st,'stock')],['requests',syncList(st,'requests')],['images',syncList(st,'images')],
+    ['tombstones',syncList(st,'tombstones')],['orders',syncList(st,'orders')],['lines',syncList(st,'lines')]);
+  return out;
+}
+function syncListKind(key){
+  if(key==='stock')return 'stock';
+  if(key==='orders')return 'order';
+  if(key==='lines')return 'saleLine';
+  if(key==='requests')return 'request';
+  if(key==='images')return 'image';
+  if(key==='tombstones')return 'tombstone';
+  return SYNC_KIND_OF[key]||key;
+}
+/* One key per row: uuid for records, (product, location) for stock, (kind, uuid) for
+   tombstones, hash for blobs. */
+function syncRowKey(key,row){
+  if(key==='stock')return syncStr(row.productUuid)+'|'+syncStr(row.locationId);
+  if(key==='tombstones')return syncStr(row.kind)+'|'+syncStr(row.uuid);
+  if(key==='images')return syncStr(row.hash);
+  return syncStr(row.uuid);
+}
+function syncFind(list,key,k){
+  for(var i=0;i<list.length;i++)if(syncRowKey(key,list[i])===k)return list[i];
+  return null;
+}
+function syncNormaliseRow(row,at){
+  if(!row||typeof row!=='object')return row;
+  row.at=syncNum(row.at==null?at:row.at);
+  row.seq=syncNum(row.seq);
+  row.dirty=syncNum(row.dirty)?1:0;
+  return row;
+}
+function syncNormaliseState(st){
+  st.sales=st.sales||{orders:[],lines:[]};
+  syncAllLists(st).forEach(function(pair){
+    var key=pair[0],rows=pair[1],keep=[];
+    for(var i=0;i<rows.length;i++){
+      var r=rows[i];
+      if(!r||typeof r!=='object')continue;
+      if(key!=='stock'&&key!=='images'&&key!=='tombstones'&&!syncStr(r.uuid))continue;
+      if(key==='tombstones'&&!(syncStr(r.kind)&&syncStr(r.uuid)))continue;
+      if(key==='images'&&!syncStr(r.hash))continue;
+      if(key==='stock'&&!(syncStr(r.productUuid)&&syncStr(r.locationId)))continue;
+      syncNormaliseRow(r);
+      keep.push(r);
+    }
+    rows.length=0;
+    Array.prototype.push.apply(rows,keep);
+  });
+  return st;
+}
+function syncCloneState(st){
+  var out=syncEmptyState();
+  if(!st)return out;
+  SYNC_CATALOG_KEYS.forEach(function(k){out.catalog[k]=syncClone((st.catalog&&st.catalog[k])||[])});
+  out.stock=syncClone(st.stock||[]);
+  out.requests=syncClone(st.requests||[]);
+  out.images=syncClone(st.images||[]);
+  out.tombstones=syncClone(st.tombstones||[]);
+  out.sales={orders:syncClone(st.sales&&st.sales.orders||[]),lines:syncClone(st.sales&&st.sales.lines||[])};
+  return syncNormaliseState(out);
+}
+/* Order comes from the data, never from arrival: two devices replaying the same revs end up
+   with identical JSON, which is what lets a snapshot be compared byte for byte. Display order
+   (name, date) is a view concern. */
+function syncRowOrder(a,b){
+  var ka=syncStr(a.uuid||a.productUuid||a.hash||a.kind),kb=syncStr(b.uuid||b.productUuid||b.hash||b.kind);
+  if(ka<kb)return -1;if(ka>kb)return 1;
+  var la=syncStr(a.locationId||a.orderUuid||''),lb=syncStr(b.locationId||b.orderUuid||'');
+  if(la<lb)return -1;if(la>lb)return 1;
+  var sa=syncStableStringify(a),sb=syncStableStringify(b);
+  return sa<sb?-1:sa>sb?1:0;
+}
+function syncSortState(st){
+  syncAllLists(st).forEach(function(pair){pair[1].sort(syncRowOrder)});
+  return st;
+}
+
+/* ---------- visibility ---------- */
+function syncTombFor(st,kind,uuid){
+  var best=null;
+  for(var i=0;i<st.tombstones.length;i++){
+    var t=st.tombstones[i];
+    if(syncStr(t.kind)!==kind||syncStr(t.uuid)!==uuid)continue;
+    if(!best||syncNum(t.seq)>syncNum(best.seq))best=t;
+  }
+  return best;
+}
+function syncHidden(st,key,row){
+  if(key==='stock')return null;
+  if(key==='images')return null;
+  if(key==='requests')return null;
+  if(key==='tombstones')return null;
+  if(key==='lines'){
+    /* A cancelled order takes its lines with it — one tombstone for the event, not one per
+       line, which is why the line rows never have to be rewritten. */
+    var byOrder=syncTombFor(st,'order',syncStr(row.orderUuid));
+    return byOrder&&syncNum(byOrder.seq)>=syncNum(row.seq)?byOrder:null;
+  }
+  var kind=syncListKind(key),t=syncTombFor(st,kind,syncStr(row.uuid));
+  return t&&syncNum(t.seq)>=syncNum(row.seq)?t:null;
+}
+function syncDropHidden(st){
+  syncAllLists(st).forEach(function(pair){
+    var key=pair[0],rows=pair[1],keep=[];
+    for(var i=0;i<rows.length;i++)if(!syncHidden(st,key,rows[i]))keep.push(rows[i]);
+    rows.length=0;
+    Array.prototype.push.apply(rows,keep);
+  });
+  return st;
+}
+
+/* ---------- applying one rev ---------- */
+function syncApplyCatalog(st,cat,rev,fromSub){
+  /* A sub cannot rewrite the catalog: its edits leave in the same rev as requests, so dropping
+     a catalog block from a sub is not data loss — it is the hub-and-spoke rule. */
+  if(fromSub||!cat||typeof cat!=='object')return st;
+  var seq=syncNum(rev.seq);
+  SYNC_CATALOG_KEYS.forEach(function(key){
+    var incoming=cat[key];
+    if(!Array.isArray(incoming))return;
+    var list=syncList(st,key);
+    incoming.forEach(function(raw){
+      if(!raw||typeof raw!=='object'||!syncStr(raw.uuid))return;
+      var row=syncNormaliseRow(syncClone(raw),syncNum(rev.at));
+      row.seq=seq;row.dirty=0;
+      var k=syncRowKey(key,row),cur=syncFind(list,key,k);
+      if(!cur)list.push(row);
+      else if(syncNum(cur.seq)<row.seq)list[list.indexOf(cur)]=row;
+    });
+  });
+  return syncDropHidden(st);
+}
+function syncApplyDeletes(st,dels,rev){
+  if(!Array.isArray(dels))return st;
+  var seq=syncNum(rev.seq),at=syncNum(rev.at);
+  dels.forEach(function(d){
+    if(!d||typeof d!=='object'||!syncStr(d.uuid)||!syncStr(d.kind))return;
+    var kind=syncStr(d.kind),uuid=syncStr(d.uuid);
+    var cur=syncTombFor(st,kind,uuid);
+    if(cur){
+      if(syncNum(cur.seq)<seq){cur.at=at;cur.seq=seq;cur.reason=syncStr(d.reason);cur.dirty=0}
+    }else{
+      st.tombstones.push({kind:kind,uuid:uuid,at:at,seq:seq,reason:syncStr(d.reason),dirty:0});
+    }
+  });
+  return syncDropHidden(st);
+}
+/* A request is settled when the catalog actually says what was asked for — not merely when main
+   pushed something at it. Otherwise accepting a rename would also silently close a price
+   request main chose to ignore. Kinds the rule cannot judge (transfers) keep whatever the last
+   device that touched the row said, so an ack is never recomputed away. */
+function syncRequestIsCatalog(kind){return !!(SYNC_KIND_NAME[kind]||kind==='order')}
+function syncRequestFulfilled(st,req){
+  var kind=syncStr(req.kind);
+  if(!syncRequestIsCatalog(kind))return syncNum(req.resolved)?1:0;
+  var list=kind==='order'?st.sales.orders:syncList(st,SYNC_KIND_NAME[kind]);
+  var row=null;
+  for(var i=0;i<list.length;i++)if(syncStr(list[i].uuid)===syncStr(req.targetUuid)){row=list[i];break}
+  var fields=req.fields&&typeof req.fields==='object'?req.fields:{};
+  /* A delete request is fulfilled by the record being gone under a fresh-enough tombstone, not
+     by a row that matches — there is no row to match once main applied it. */
+  if(fields.deleted===true){
+    if(row)return false;
+    var tomb=syncTombFor(st,kind,syncStr(req.targetUuid));
+    return !!(tomb&&syncNum(tomb.seq)>=syncNum(req.seq));
+  }
+  if(!row||syncNum(row.seq)<syncNum(req.seq))return false;
+  var names=Object.keys(fields);
+  if(!names.length)return false;
+  for(var j=0;j<names.length;j++){
+    if(syncStableStringify(row[names[j]])!==syncStableStringify(fields[names[j]]))return false;
+  }
+  return true;
+}
+function syncApplyRequests(st,reqs,rev){
+  if(!Array.isArray(reqs))return st;
+  reqs.forEach(function(raw){
+    if(!raw||typeof raw!=='object'||!syncStr(raw.uuid))return;
+    var row={uuid:syncStr(raw.uuid),kind:syncStr(raw.kind||'product'),targetUuid:syncStr(raw.targetUuid),
+      fields:raw.fields&&typeof raw.fields==='object'?syncClone(raw.fields):{},note:syncStr(raw.note),
+      at:syncNum(raw.at||rev.at),seq:syncNum(rev.seq),deviceId:syncStr(raw.deviceId||rev.deviceId),
+      locationId:syncStr(raw.locationId||rev.locationId),
+      /* A consumer acks a transfer by re-publishing the same request row with resolved 1, so the
+         flag has to survive the round trip instead of being recomputed away. */
+      resolved:syncNum(raw.resolved)?1:0,dirty:0};
+    var cur=syncFind(st.requests,'requests',row.uuid);
+    if(!cur)st.requests.push(row);
+    else if(syncNum(cur.seq)<row.seq)st.requests[st.requests.indexOf(cur)]=row;
+  });
+  return st;
+}
+function syncResolveRequests(st){
+  st.requests.forEach(function(r){r.resolved=syncRequestFulfilled(st,r)?1:0});
+  return st;
+}
+function syncApplyStock(st,rows,rev){
+  if(!Array.isArray(rows))return st;
+  rows.forEach(function(raw){
+    if(!raw||typeof raw!=='object'||!syncStr(raw.productUuid))return;
+    var row={productUuid:syncStr(raw.productUuid),locationId:syncStr(raw.locationId||rev.locationId),
+      quantity:syncInt(raw.quantity,0),at:syncNum(raw.at||rev.at),seq:syncNum(rev.seq),
+      reason:syncStr(raw.reason),dirty:0};
+    if(!row.locationId)return;
+    var cur=syncFind(st.stock,'stock',row.productUuid+'|'+row.locationId);
+    if(!cur)st.stock.push(row);
+    else if(syncNum(cur.seq)<row.seq)st.stock[st.stock.indexOf(cur)]=row;
+  });
+  return st;
+}
+/* Sales are events, not registers: the first rev to carry an order uuid owns it. A device that
+   pushed an order and then lost its dirty flag (crash, half-finished sync) can publish it again
+   without doubling the day's takings. */
+function syncApplySales(st,sales,rev){
+  if(!sales||typeof sales!=='object')return st;
+  [['orders',sales.orders],['lines',sales.lines]].forEach(function(pair){
+    var key=pair[0],rows=pair[1];
+    if(!Array.isArray(rows))return;
+    var list=syncList(st,key);
+    rows.forEach(function(raw){
+      if(!raw||typeof raw!=='object'||!syncStr(raw.uuid))return;
+      var row=syncNormaliseRow(syncClone(raw),syncNum(rev.at));
+      row.seq=syncNum(rev.seq);row.at=syncNum(raw.at||rev.at);row.dirty=0;
+      if(key==='orders'&&!syncStr(row.locationId))row.locationId=syncStr(rev.locationId);
+      if(!syncFind(list,key,row.uuid))list.push(row);
+    });
+  });
+  return syncDropHidden(st);
+}
+function syncApplyImages(st,rows,rev){
+  if(!Array.isArray(rows))return st;
+  rows.forEach(function(raw){
+    if(!raw||typeof raw!=='object'||!syncStr(raw.hash))return;
+    var row={hash:syncStr(raw.hash).toLowerCase(),ext:syncStr(raw.ext||'jpg'),bytes:syncInt(raw.bytes,0),
+      at:syncNum(raw.at||rev.at),seq:syncNum(rev.seq),dirty:0};
+    if(!syncFind(st.images,'images',row.hash))st.images.push(row);
+  });
+  return st;
+}
+
+/* ---------- v2: applying a rev's operations ---------- */
+/* Ops are applied in rev seq order, so there is no ambiguity to resolve: a later `set` overwrites
+   the fields it names and leaves the rest alone, `add` is insert-if-absent, `rem`/`del` subtract,
+   and `stock` is the owning location's absolute count. That is what makes two devices editing
+   different fields of one record converge without a conflict (docs/SYNC.md §4.3). */
+function syncApplyOps(st,ops,rev){
+  if(!Array.isArray(ops))return st;
+  var seq=syncNum(rev.seq),revAt=syncNum(rev.at);
+  ops.forEach(function(op){
+    if(!op||typeof op!=='object')return;
+    var at=syncNum(op.at==null?revAt:op.at);
+    var kind=syncStr(op.kind),uuid=syncStr(op.uuid);
+    if(op.op==='set'||(op.op==='add'&&kind!=='order'&&kind!=='line')){
+      /* A sub cannot rewrite the catalogue, even if a malformed rev tries: its edits are requests. */
+      if(syncStr(rev.kind)==='sub')return;
+      var key=kind==='productTag'?'productTags':SYNC_KIND_NAME[kind];
+      if(!key)return;
+      var fields=op.fields&&typeof op.fields==='object'?op.fields:{};
+      var list=syncList(st,key),cur=syncFind(list,key,uuid);
+      if(key==='productTags'){
+        if(cur)return;
+        list.push({uuid:uuid,productUuid:syncStr(fields.productUuid),tagUuid:syncStr(fields.tagUuid),
+          at:at,seq:seq,dirty:0});
+        return;
+      }
+      if(!cur){
+        var made={uuid:uuid,at:at,seq:seq,dirty:0};
+        Object.keys(fields).forEach(function(k){made[k]=fields[k]});
+        list.push(made);
+      }else if(syncNum(cur.seq)<=seq){
+        Object.keys(fields).forEach(function(k){cur[k]=fields[k]});
+        cur.at=Math.max(syncNum(cur.at),at);
+        cur.seq=seq;
+      }
+      return;
+    }
+    if(op.op==='add'){
+      if(kind!=='order'&&kind!=='line')return;
+      var salesKey=kind==='order'?'orders':'lines',rows=syncList(st,salesKey);
+      if(syncFind(rows,salesKey,uuid))return;
+      var row=syncNormaliseRow(syncClone(op.fields||{}),at);
+      row.uuid=uuid;row.seq=seq;row.at=at;row.dirty=0;
+      if(kind==='order'&&!syncStr(row.locationId))row.locationId=syncStr(rev.locationId);
+      rows.push(row);
+      return;
+    }
+    if(op.op==='rem'){
+      var links=syncList(st,'productTags'),found=syncFind(links,'productTags',uuid);
+      if(found)links.splice(links.indexOf(found),1);
+      /* The tombstone keeps later snapshots and v1 readers agreeing that the link is gone. */
+      var tomb=syncFind(st.tombstones,'tombstones','productTag|'+uuid);
+      if(!tomb||syncNum(tomb.seq)<=seq){
+        var row2={kind:'productTag',uuid:uuid,at:at,seq:seq,reason:syncStr(op.reason),dirty:0};
+        if(tomb)st.tombstones[st.tombstones.indexOf(tomb)]=row2;else st.tombstones.push(row2);
+      }
+      return;
+    }
+    if(op.op==='del'){
+      syncApplyDeletes(st,[{kind:kind,uuid:uuid,reason:op.reason}],rev);
+      return;
+    }
+    if(op.op==='stock'){
+      var loc=syncStr(op.locationId||rev.locationId);
+      if(!uuid||!loc)return;
+      var stock=syncList(st,'stock'),cur2=syncFind(stock,'stock',uuid+'|'+loc);
+      if(cur2&&syncNum(cur2.seq)>seq)return;
+      var value=cur2?syncInt(cur2.quantity,0):0;
+      if(op.value!=null)value=syncInt(op.value,0);
+      else if(op.delta!=null)value+=syncInt(op.delta,0);
+      var stockRow={productUuid:uuid,locationId:loc,quantity:value,at:at,seq:seq,
+        reason:syncStr(op.reason),dirty:0};
+      if(cur2)stock[stock.indexOf(cur2)]=stockRow;else stock.push(stockRow);
+      return;
+    }
+    if(op.op==='request'){syncApplyRequests(st,[op.row],rev);return}
+    if(op.op==='image'){syncApplyImages(st,[op.row],rev);return}
+  });
+  return syncDropHidden(st);
+}
+
+/* ---------- the device's own unpushed work ---------- */
+/* An edit that has not been pushed yet is the one thing the hub has no claim on: it is the
+   shopkeeper's latest word. It survives the merge, gets reported, and becomes the truth for
+   everybody as soon as it is pushed with the next seq. */
+function syncMergeLocal(st,local,base,conflicts){
+  if(!local)return st;
+  var mine=syncCloneState(local);
+  var baseLists={};
+  if(base)syncAllLists(base).forEach(function(p){baseLists[p[0]]=p[1]});
+  function baseRow(key,row){
+    var list=baseLists[key];
+    return list?syncFind(list,key,syncRowKey(key,row)):null;
+  }
+  syncAllLists(st).forEach(function(pair){
+    var key=pair[0],list=pair[1];
+    syncAllLists(mine).forEach(function(mp){
+      if(mp[0]!==key)return;
+      mp[1].forEach(function(row){
+        var cur=syncFind(list,key,syncRowKey(key,row));
+        if(!cur){list.push(syncClone(row));return}
+        if(syncNum(row.dirty)){
+          if(syncNum(cur.seq)>syncNum(row.seq)){
+            conflicts.push({kind:syncListKind(key),uuid:syncRowKey(key,row),localSeq:syncNum(row.seq),
+              hubSeq:syncNum(cur.seq),reason:'local-unpushed'});
+          }
+          var b=baseRow(key,row);
+          if(!b){list[list.indexOf(cur)]=syncClone(row);return}
+          /* Three-way merge: only the fields this device changed since its base travel. A remote
+             change to a different field therefore survives instead of being overwritten by the
+             stale copy the edit was made on top of (docs/SYNC.md §6.11). */
+          Object.keys(row).forEach(function(k){
+            if(k==='uuid'||k==='at'||k==='dirty'||k==='seq'||k==='syncSeq')return;
+            if(!syncSameValue(b[k],row[k]))cur[k]=row[k];
+          });
+          cur.at=row.at;cur.seq=row.seq;cur.dirty=row.dirty;
+          return;
+        }
+        if(syncNum(row.seq)>syncNum(cur.seq))list[list.indexOf(cur)]=syncClone(row);
+      });
+    });
+  });
+  return st;
+}
+
+/* ---------- entry point ---------- */
+function syncMerge(input){
+  input=input||{};
+  var hub=input.hub||{},ctx=input.ctx||{},me=ctx.me||{};
+  var revs=Array.isArray(input.revs)?input.revs.slice():[];
+  var snap=input.snapshot&&typeof input.snapshot==='object'?input.snapshot:null;
+  var floor=Math.max(syncNum(ctx.lastAppliedSeq),snap?syncNum(snap.seq):0);
+  var st=syncCloneState(snap);
+  revs.sort(function(a,b){return syncNum(a&&a.seq)-syncNum(b&&b.seq)});
+  var seen={},highest=floor;
+  revs.forEach(function(rev){
+    if(!rev||typeof rev!=='object')return;
+    var seq=syncNum(rev.seq);
+    if(seq<=floor)return;
+    var id=syncStr(rev.revId)||('seq-'+seq);
+    if(seen[id])return;
+    seen[id]=1;
+    var fromSub=syncStr(rev.kind)==='sub';
+    if(Array.isArray(rev.ops)){
+      syncApplyOps(st,rev.ops,rev);
+    }else{
+      syncApplyCatalog(st,rev.catalog,rev,fromSub);
+      syncApplyDeletes(st,rev.deletes,rev);
+      syncApplyRequests(st,rev.requests,rev);
+      syncApplyStock(st,rev.stock,rev);
+      syncApplySales(st,rev.sales,rev);
+      syncApplyImages(st,rev.images,rev);
+    }
+    if(seq>highest)highest=seq;
+  });
+  var conflicts=[];
+  if(input.local)syncMergeLocal(st,input.local,input.base||null,conflicts);
+  syncDropHidden(st);
+  syncResolveRequests(st);
+  var age=syncNum(ctx.nowMs)-SYNC_TOMBSTONE_AGE;
+  if(age>0)st.tombstones=st.tombstones.filter(function(t){return syncNum(t.at)>=age});
+  conflicts.sort(function(a,b){
+    if(a.kind<b.kind)return -1;if(a.kind>b.kind)return 1;
+    if(a.uuid<b.uuid)return -1;if(a.uuid>b.uuid)return 1;return 0});
+  return {state:syncSortState(st),conflicts:conflicts,
+    lastAppliedSeq:Math.max(floor,syncNum(hub.seq),highest),
+    appliedRevCount:Object.keys(seen).length,
+    isMeMain:syncStr(me.role)==='main'};
+}
+function syncStockFor(st,locationId){
+  return (st&&st.stock||[]).filter(function(r){return syncStr(r.locationId)===syncStr(locationId)})
+    .sort(syncRowOrder);
+}
+function syncStockByProduct(st,productUuid){
+  var out=[];
+  (st&&st.stock||[]).forEach(function(r){if(syncStr(r.productUuid)===syncStr(productUuid))out.push(r)});
+  return out.sort(syncRowOrder);
+}
+function syncStockTotal(st,productUuid){
+  var n=0;
+  syncStockByProduct(st,productUuid).forEach(function(r){n+=syncInt(r.quantity,0)});
+  return n;
+}
+
+/* ---------- building a rev out of this device's dirty rows ---------- */
+/* A v2 rev is a list of operations, not a list of records: a field-level `set`, a set-membership
+   `add`/`rem`, an absolute `stock` count, an insert-if-absent event, a proposal or a delete. The
+   hub seq still orders them, so applying them in seq order is unambiguous; what changes is that
+   two devices editing different fields of one record both survive (docs/SYNC.md §4.3). */
+function syncOpFields(row){
+  var out={};
+  Object.keys(row).forEach(function(k){
+    /* The rev's seq is the authority; at/dirty/syncSeq are local bookkeeping. */
+    if(k==='uuid'||k==='at'||k==='dirty'||k==='seq'||k==='syncSeq')return;
+    out[k]=row[k];
+  });
+  return out;
+}
+function syncSameValue(a,b){return syncStableStringify(a)===syncStableStringify(b)}
+/* A payload row without this device's bookkeeping; `uuid` and `at` stay. */
+function syncCleanRow(row){
+  var out=syncClone(row);
+  delete out.dirty;delete out.seq;delete out.syncSeq;
+  return out;
+}
+function syncCollectRev(input){
+  var st=input.state,ctx=input.ctx||{},me=ctx.me||{},hub=input.hub||{};
+  var hubState=input.hubState&&typeof input.hubState==='object'?input.hubState:null;
+  /* The base is what this device last saw on the hub. Diffing against it — not against the
+     hub's current state — is what keeps a stale unpushed field out of the rev. A caller that
+     has no stored base falls back to the hub state, which is v1's wider behaviour. */
+  var baseState=input.baseState&&typeof input.baseState==='object'?input.baseState:hubState;
+  var now=syncInt(input.now,0),isMain=syncStr(me.role)==='main';
+  var seq=syncNum(hub.seq)+1;
+  var rev={format:FMT_REV,version:SYNC_VERSION,revId:syncRevName(seq,me.deviceId),seq:seq,
+    prevSeq:syncNum(hub.seq),at:now,deviceId:syncStr(me.deviceId),locationId:syncStr(me.locationId),
+    kind:isMain?'main':'sub',appVersion:syncStr(ctx.appVersion),full:input.full?1:0};
+  var counts={catalog:0,stock:0,sales:0,requests:0,deletes:0,images:0};
+  var ops=[];
+  var push=function(op,bucket){ops.push(op);counts[bucket]++};
+  var priorRow=function(key,row){
+    if(!baseState)return null;
+    return syncFind(syncList(baseState,key),key,syncRowKey(key,row));
+  };
+  /* Catalogue: a sub never publishes one — its edits leave as requests (§6.7). A main diffs each
+     dirty row against what the hub already has, so only the fields that actually changed travel. */
+  if(isMain)SYNC_CATALOG_KEYS.forEach(function(key){
+    syncList(st,key).forEach(function(row){
+      if(!input.full&&!syncNum(row.dirty))return;
+      if(key==='productTags'){
+        push({op:'add',kind:'productTag',uuid:syncStr(row.uuid),at:syncNum(row.at),
+          fields:{productUuid:syncStr(row.productUuid),tagUuid:syncStr(row.tagUuid)}},'catalog');
+        return;
+      }
+      var prior=priorRow(key,row),fields={},changed=false;
+      Object.keys(row).forEach(function(k){
+        if(k==='uuid'||k==='at'||k==='dirty'||k==='seq'||k==='syncSeq')return;
+        if(input.full||!prior||!syncSameValue(prior[k],row[k])){fields[k]=row[k];changed=true}
+      });
+      /* An empty `fields` is deliberate: the row was touched (a tag or recipe change marks the
+         product dirty) but no catalogue field differs, and the reader must still acknowledge it
+         so the local flag can be cleared. Applying an empty set is a no-op. */
+      push({op:'set',kind:syncListKind(key),uuid:syncStr(row.uuid),at:syncNum(row.at),fields:fields},'catalog');
+    });
+  });
+  /* Stock: an absolute count, and only ever this location's own (§6.11). */
+  syncList(st,'stock').forEach(function(row){
+    if(syncStr(row.locationId)!==syncStr(me.locationId))return;
+    if(!input.full&&!syncNum(row.dirty))return;
+    push({op:'stock',uuid:syncStr(row.productUuid),locationId:syncStr(row.locationId),
+      value:syncInt(row.quantity,0),at:syncNum(row.at),reason:syncStr(row.reason)},'stock');
+  });
+  /* Sales are events: `add` is insert-if-absent, so a replayed rev cannot double the takings. */
+  [['orders','order'],['lines','line']].forEach(function(pair){
+    syncList(st,pair[0]).forEach(function(row){
+      if(!input.full&&!syncNum(row.dirty))return;
+      push({op:'add',kind:pair[1],uuid:syncStr(row.uuid),at:syncNum(row.at),fields:syncOpFields(row)},'sales');
+    });
+  });
+  syncList(st,'requests').forEach(function(row){
+    if(!input.full&&!syncNum(row.dirty))return;
+    push({op:'request',row:syncCleanRow(row)},'requests');
+  });
+  syncList(st,'tombstones').forEach(function(t){
+    if(!input.full&&!syncNum(t.dirty))return;
+    if(isMain&&t.kind==='productTag'){
+      push({op:'rem',kind:'productTag',uuid:syncStr(t.uuid),at:syncNum(t.at)},'deletes');
+    }else if(isMain||t.kind==='order'||t.kind==='saleLine'){
+      push({op:'del',kind:syncStr(t.kind),uuid:syncStr(t.uuid),reason:syncStr(t.reason),at:syncNum(t.at)},'deletes');
+    }else{
+      /* A sub's catalog delete is a proposal, not a delete (§6.14). */
+      push({op:'request',row:{uuid:syncStr(t.uuid)+':del',kind:syncStr(t.kind),targetUuid:syncStr(t.uuid),
+        fields:{deleted:true},note:syncStr(t.reason),at:syncNum(t.at),resolved:0,
+        deviceId:syncStr(me.deviceId),locationId:syncStr(me.locationId)}},'requests');
+    }
+  });
+  syncList(st,'images').forEach(function(row){
+    if(!input.full&&!syncNum(row.dirty))return;
+    push({op:'image',row:syncCleanRow(row)},'images');
+  });
+  if(ops.length)rev.ops=ops;
+  rev.changes=counts;
+  var any=counts.catalog+counts.stock+counts.sales+counts.requests+counts.deletes+counts.images;
+  return any?rev:null;
+}
+/* Blobs this device needs in order to show a photo it does not have. */
+function syncMissingBlobs(st,haveHashes){
+  var want=[],seen={},have=haveHashes||{};
+  var push=function(hash,ext,bytes){
+    var h=syncStr(hash).toLowerCase();
+    if(!h||seen[h]||have[h])return;
+    seen[h]=1;
+    want.push({hash:h,ext:syncStr(ext||'jpg'),bytes:syncInt(bytes,0)});
+  };
+  (st&&st.images||[]).forEach(function(i){push(i.hash,i.ext,i.bytes)});
+  (st&&st.catalog&&st.catalog.products||[]).forEach(function(p){push(p.imageHash,'jpg',0)});
+  return want;
+}
+
+/* ---------- legacy records: give every row an identity (sync-spec 3) ---------- */
+var SYNC_UUID_RE=/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+function syncIsUuid(s){return SYNC_UUID_RE.test(syncStr(s))}
+function syncRandomUuid(){
+  /* `hex(n)` returns two characters per byte, so the groups are 4/2/2/2/6 bytes — the shape
+     the RFC and syncIsUuid() both expect. Getting this wrong silently re-mints every uuid on
+     every write, so it is asserted by ids-assignment.json. */
+  var hex=function(n){var out='',b=new Uint8Array(n);
+    if(typeof crypto!=='undefined'&&crypto.getRandomValues)crypto.getRandomValues(b);
+    else for(var i=0;i<n;i++)b[i]=Math.floor(Math.random()*256);
+    for(var j=0;j<n;j++){var v=b[j].toString(16);out+=(v.length<2?'0':'')+v}
+    return out};
+  return hex(4)+'-'+hex(2)+'-4'+hex(2).slice(1)+'-'+('89ab'.charAt(Math.floor(Math.random()*4)))+hex(2).slice(1)+'-'+hex(6);
+}
+var SYNC_DB_ARRAYS=['categories','tags','products','promos','providers','materials','materialEntries','materialEntryLines','productMaterials'];
+/* Idempotent on purpose: the shop must not be renumbered every time the page opens, and a
+   record that already has a uuid keeps it forever. */
+function syncAssignIds(db,now,uuidFn){
+  var gen=uuidFn||syncRandomUuid,d=db||{},added=0,nowMs=syncInt(now,0);
+  var arr=function(k){return Array.isArray(d[k])?d[k]:[]};
+  var stamp=function(r){
+    if(!r||typeof r!=='object')return;
+    if(!syncIsUuid(r.uuid)){r.uuid=gen();added++}
+    if(syncNum(r.at)<=0)r.at=nowMs;
+    if(r.dirty==null)r.dirty=1;
+    if(r.syncSeq==null)r.syncSeq=syncNum(r.seq);
+    if(r.seq==null)r.seq=syncNum(r.syncSeq);
+    else r.seq=syncNum(r.seq);
+    r.dirty=syncNum(r.dirty)?1:0;
+  };
+  SYNC_DB_ARRAYS.forEach(function(k){arr(k).forEach(stamp)});
+  if(!Array.isArray(d.syncTombstones))d.syncTombstones=[];
+  if(!Array.isArray(d.locationStock))d.locationStock=[];
+  if(!Array.isArray(d.syncRequests))d.syncRequests=[];
+  if(!Array.isArray(d.syncLocations))d.syncLocations=[];
+  var byId=function(k,pk){var m={};arr(k).forEach(function(r){m[String(r[pk])]=r});return m};
+  var products=byId('products','id'),categories=byId('categories','id'),tags=byId('tags','id'),
+      materials=byId('materials','id'),entries=byId('materialEntries','entryId');
+  var orders=arr('orders'),legacy=arr('legacySales'),sales=arr('sales'),saleLines=arr('saleLines');
+  orders.forEach(stamp);
+  var byOrderId={};
+  orders.forEach(function(o){byOrderId[syncStr(o.orderId)]=o});
+  var stampLine=function(l){
+    if(!l||typeof l!=='object')return;
+    stamp(l);
+    var p=products[String(l.productId)];
+    l.productUuid=p?p.uuid:'';
+    var o=byOrderId[syncStr(l.orderId)];
+    if(o)l.orderUuid=o.uuid;
+  };
+  [sales,saleLines,legacy].forEach(function(list){list.forEach(stampLine)});
+  arr('productTags').forEach(function(pt){
+    if(!pt||typeof pt!=='object')return;
+    var p=products[String(pt.productId)],g=tags[String(pt.tagId)];
+    /* The link's identity is the pair it joins, so it needs no uuid of its own and survives a
+       restore onto different integer ids. */
+    pt.uuid=(p?p.uuid:'')+'|'+(g?g.uuid:'');
+    if(syncNum(pt.at)<=0)pt.at=nowMs;
+    if(pt.dirty==null)pt.dirty=1;
+    if(pt.seq==null)pt.seq=0;
+    if(pt.syncSeq==null)pt.syncSeq=syncNum(pt.seq);
+    pt.dirty=syncNum(pt.dirty)?1:0;
+  });
+  arr('promos').forEach(function(pm){
+    if(!pm||typeof pm!=='object')return;
+    var c=categories[String(pm.categoryId)];
+    pm.categoryUuid=c?c.uuid:'';
+    pm.productUuids=(Array.isArray(pm.productIds)?pm.productIds:[]).map(function(id){
+      var p=products[String(id)];return p?p.uuid:''}).filter(function(u){return !!u});
+  });
+  arr('products').forEach(function(p){
+    var c=categories[String(p.categoryId)];
+    p.categoryUuid=c?c.uuid:'';
+  });
+  arr('materialEntryLines').forEach(function(ml){
+    var e=entries[syncStr(ml.entryId)],m=materials[String(ml.materialId)];
+    ml.entryUuid=e?e.uuid:'';
+    ml.materialUuid=m?m.uuid:'';
+  });
+  arr('materialEntries').forEach(function(e){
+    var pv=byId('providers','id')[String(e.providerId)];
+    e.providerUuid=pv?pv.uuid:'';
+  });
+  arr('productMaterials').forEach(function(r){
+    var p=products[String(r.productId)],m=materials[String(r.materialId)];
+    r.productUuid=p?p.uuid:'';
+    r.materialUuid=m?m.uuid:'';
+  });
+  return {added:added};
+}
+/* SYNC-ENGINE-END */
+
+/* ---------- identity and configuration ---------- */
+/* Not part of S.db on purpose: a hub address, a token and this machine's names are not the
+   shop's records, and they must not ride along inside a backup zip to a phone. The token has
+   its own record, matching the `stock-sync-auth` key named in docs/SYNC.md Â§10. */
+var SYNC_CFG_KEY='sync-cfg',SYNC_AUTH_KEY='stock-sync-auth',SYNC_DIR_KEY='stock-sync-dir',SYNC_BASE_KEY='sync-base',SYNC_BASE='https://api.github.com';
+var SYNC={cfg:null,dir:null,busy:false,progress:'',error:'',report:null,lastMerge:null,log:[],bootPrompted:false,hubOnly:null,base:null,baseMerged:null};
+function syncDefaultCfg(){
+  return {enabled:false,transport:'github',repo:'',branch:'main',prefix:'stock-sync',token:'',
+    folderName:'',deviceId:'',locationId:'',hubId:'',role:'main',locationName:'',deviceName:'',
+    photos:true,checkOnOpen:true,lastSeq:0,lastSyncAt:0};
+}
+function syncCfg(){if(!SYNC.cfg)SYNC.cfg=syncDefaultCfg();return SYNC.cfg}
+function syncSaveCfg(){
+  SYNC.cfg.updatedAt=Date.now();
+  var cfg=Object.assign({},SYNC.cfg),auth={token:cfg.token||''};
+  delete cfg.token;
+  return Promise.all([
+    kv('readwrite',function(s){s.put(cfg,SYNC_CFG_KEY)}),
+    kv('readwrite',function(s){s.put(auth,SYNC_AUTH_KEY)})
+  ]).catch(function(){toast(t('Could not save the sync settings'))});
+}
+function syncLoadCfg(){
+  return Promise.all([
+    kv('readonly',function(s){return s.get(SYNC_CFG_KEY)}).catch(function(){return null}),
+    kv('readonly',function(s){return s.get(SYNC_AUTH_KEY)}).catch(function(){return null}),
+    kv('readonly',function(s){return s.get(SYNC_DIR_KEY)}).catch(function(){return null}),
+    kv('readonly',function(s){return s.get(SYNC_BASE_KEY)}).catch(function(){return null})
+  ]).then(function(a){
+    var c=a[0]||{},auth=a[1]||{};
+    SYNC.dir=a[2]||null;
+    SYNC.base=a[3]&&a[3].catalog?a[3]:null;
+    SYNC.cfg=Object.assign(syncDefaultCfg(),c);
+    SYNC.cfg.token=syncStr(auth.token);
+    return syncEnsureIdentity();
+  });
+}
+/* The edit base: the catalogue as this device last saw it on the hub. It is a disposable cache —
+   losing it degrades the next diff to "every differing field", which is safe, only wider. */
+function syncBaseOf(state){
+  if(!state)return null;
+  return JSON.parse(JSON.stringify(state));
+}
+function syncCleanState(state,floor){
+  var out=syncCloneState(state);
+  syncAllLists(out).forEach(function(pair){
+    var rows=pair[1],keep=rows.filter(function(r){return !syncNum(r.dirty)});
+    rows.length=0;keep.forEach(function(r){rows.push(r)});
+  });
+  out.seq=syncNum(floor);
+  return out;
+}
+function syncStateAt(state,floor){
+  var out=syncCloneState(state);
+  out.seq=syncNum(floor);
+  return out;
+}
+function syncSaveBase(){
+  return kv('readwrite',function(s){s.put(SYNC.base,SYNC_BASE_KEY)}).catch(function(){});
+}
+/* This installation's ids are created on first use and then kept forever (§2, §10). Called
+   lazily as well as on load so a sync started before the config finished loading still has an
+   identity instead of publishing rows its own merge would drop as keyless. */
+function syncEnsureIdentity(){
+  var cfg=syncCfg(),touched=false;
+  if(!syncIsDeviceId(cfg.deviceId)){cfg.deviceId='dev-'+syncRandomUuid().replace(/-/g,'').slice(0,12);touched=true}
+  if(!syncIsDeviceId(cfg.locationId)){cfg.locationId='loc-'+syncRandomUuid().replace(/-/g,'').slice(0,8);touched=true}
+  if(!cfg.locationName){cfg.locationName=t('Main shop');touched=true}
+  if(!cfg.deviceName){cfg.deviceName=t('This computer');touched=true}
+  if(touched&&typeof kv==='function')syncSaveCfg();
+  return cfg;
+}
+function syncIsDeviceId(s){return /^(dev|loc)-[0-9a-f]{8,12}$/.test(String(s||''))}
+function syncIsMain(){return syncCfg().role==='main'}
+
+/* ---------- stamped writes ---------- */
+/* Every write the shop makes stamps its own record: `at` for the audit trail and `dirty` so a
+   push can find it. A quantity change and a rename both dirty the row; only a rename is also
+   offered to main as a request, and only when this device is a sub. */
+function syncTouch(rec){
+  if(!rec||typeof rec!=='object')return rec;
+  if(!syncIsUuid(rec.uuid))rec.uuid=syncRandomUuid();
+  rec.at=Date.now();
+  rec.dirty=1;
+  if(rec.syncSeq==null)rec.syncSeq=syncNum(rec.seq);
+  return rec;
+}
+/* Stock and catalogue are separate facts about the same row. A count change must leave `dirty`
+   alone on a sub — that flag means "catalogue edit waiting to become a request" — so it gets its
+   own flag and its own timestamp (docs/SYNC.md §6.11). */
+function syncTouchStock(rec){
+  if(!rec||typeof rec!=='object')return rec;
+  if(!syncIsUuid(rec.uuid))rec.uuid=syncRandomUuid();
+  rec.stockAt=Date.now();
+  rec.stockDirty=1;
+  return rec;
+}
+var SYNC_FIELDS={products:['name','barcode','priceCents','categoryId'],categories:['name'],tags:['name'],
+  promos:['name','kind','discountType','discountFixedCents','discountPercentBasisPoints','enabled','startsAt','endsAt','thresholdQuantity']};
+function syncBaseRow(kind,rec){
+  var rows=SYNC.base&&SYNC.base.catalog?(SYNC.base.catalog[kind]||[]):[];
+  return rows.filter(function(r){return syncStr(r.uuid)===syncStr(rec.uuid)})[0]||null;
+}
+function syncCatalogEdit(kind,rec,fields){
+  if(!rec||typeof rec!=='object')return rec;
+  syncTouch(rec);
+  if(!syncCfg().enabled||syncIsMain())return rec;
+  /* A stall can rename or reprice on its own phone, but the shop's catalog belongs to main: the
+     edit leaves as a request, and the local row stops being dirty so main's value returns on
+     the next pull instead of living in two versions on one device forever. Only fields that
+     differ from this device's stored base are proposed, so a stale copy of a field main changed
+     cannot ride along. */
+  var kindName=SYNC_KIND_OF[kind]||kind.replace(/s$/,'');
+  var base=syncBaseRow(kind,rec),f={};
+  (fields||SYNC_FIELDS[kind]||['name']).forEach(function(n){
+    if(rec[n]===undefined)return;
+    var key=n,value=n;
+    if(kind==='products'&&n==='categoryId'){key='categoryUuid';value=syncCatUuid('category',rec.categoryId)}
+    else value=rec[n];
+    if(base&&syncStableStringify(base[key])===syncStableStringify(value))return;
+    f[key]=value;
+  });
+  if(!Object.keys(f).length){rec.dirty=0;return rec}
+  S.db.syncRequests=S.db.syncRequests||[];
+  var cur=S.db.syncRequests.filter(function(r){return r.kind===kindName&&r.targetUuid===rec.uuid&&!syncNum(r.resolved)})[0];
+  if(cur){cur.fields=f;cur.at=Date.now();cur.dirty=1}
+  else S.db.syncRequests.push({uuid:syncRandomUuid(),kind:kindName,targetUuid:rec.uuid,fields:f,
+    note:'',at:Date.now(),seq:0,dirty:1,resolved:0,deviceId:syncCfg().deviceId,locationId:syncCfg().locationId});
+  rec.dirty=0;
+  return rec;
+}
+function syncDeleteTombstone(kind,rec,reason){
+  /* A tag link's identity is the pair it joins ("productUuid|tagUuid"), not an RFC uuid, so
+     this only requires a key, not the uuid shape. */
+  if(!rec||!syncStr(rec.uuid))return;
+  S.db.syncTombstones=S.db.syncTombstones||[];
+  var row={kind:kind,uuid:rec.uuid,at:Date.now(),seq:0,dirty:1,reason:reason||''};
+  var cur=S.db.syncTombstones.filter(function(t){return t.kind===kind&&t.uuid===rec.uuid})[0];
+  if(cur)S.db.syncTombstones[S.db.syncTombstones.indexOf(cur)]=row;
+  else S.db.syncTombstones.push(row);
+}
+/* A tag link is catalogue too. A sub cannot publish the row itself, so it proposes the join as
+   a `productTag` request; main adds the link when it applies it. Removals travel as tombstones
+   and become the same request shape the engine already builds for a sub's deletes. */
+function syncQueueLinkRequest(productId,tagId){
+  var pid=syncCatUuid('product',productId),gid=syncCatUuid('tag',tagId);
+  if(!pid||!gid)return;
+  var key=pid+'|'+gid;
+  S.db.syncTombstones=(S.db.syncTombstones||[]).filter(function(t){
+    return !(t.kind==='productTag'&&t.uuid===key)});
+  if(!syncCfg().enabled||syncIsMain())return;
+  var f={productUuid:pid,tagUuid:gid},list=S.db.syncRequests=S.db.syncRequests||[];
+  var cur=list.filter(function(r){return r.kind==='productTag'&&r.targetUuid===key&&!syncNum(r.resolved)})[0];
+  if(cur){cur.fields=f;cur.at=Date.now();cur.dirty=1}
+  else list.push({uuid:syncRandomUuid(),kind:'productTag',targetUuid:key,fields:f,
+    note:'',at:Date.now(),seq:0,dirty:1,resolved:0,deviceId:syncCfg().deviceId,locationId:syncCfg().locationId});
+}
+
+/* ---------- db <-> engine state ---------- */
+var SYNC_CATALOG_DB=['categories','tags','products','promos','providers','materials','materialEntries','materialEntryLines','productMaterials'];
+function syncEnsureArrays(db){
+  db=db||S.db||{};
+  SYNC_CATALOG_DB.forEach(function(k){if(!Array.isArray(db[k]))db[k]=[]});
+  ['orders','sales','saleLines','legacySales','productTags'].forEach(function(k){if(!Array.isArray(db[k]))db[k]=[]});
+  ['syncTombstones','locationStock','syncRequests','syncLocations','syncApplied','syncImages'].forEach(function(k){if(!Array.isArray(db[k]))db[k]=[]});
+  return db;
+}
+/* Give every legacy row an identity once. Idempotent: the shop is never renumbered, and a
+   record that already has a uuid keeps it until the day it is deleted. */
+function syncMigrate(){
+  if(!S.db)return 0;
+  syncEnsureArrays(S.db);
+  var added=syncAssignIds(S.db,Date.now(),syncRandomUuid).added;
+  /* Catalogue and stock are stamped separately (§6.11). A product that has never carried a
+     stock event publishes its count even when its catalogue side is clean. */
+  S.db.products.forEach(function(p){
+    if(p.stockDirty==null)p.stockDirty=syncNum(p.stockSeq)===0?1:0;
+  });
+  return added;
+}
+/* A sub cannot publish catalog rows, so a dirty row left by the migration (a shop that existed
+   before sync was switched on) would be dropped by collect and stay dirty forever. Turn each one
+   into the same request an ordinary edit would have queued. Main does the same for its own
+   rows the normal way — its dirty rows genuinely are the catalogue. */
+function syncSubCatalogRequests(){
+  if(!syncCfg().enabled||syncIsMain())return 0;
+  var db=syncEnsureArrays(S.db),n=0;
+  ['products','categories','tags','promos'].forEach(function(key){
+    db[key].forEach(function(rec){
+      if(!syncNum(rec.dirty))return;
+      var had=db.syncRequests.length;
+      syncCatalogEdit(key,rec);
+      if(!syncNum(rec.dirty)&&(db.syncRequests.length>had||db.syncRequests.some(function(q){
+        return syncStr(q.targetUuid)===syncStr(rec.uuid)})))n++;
+    });
+  });
+  /* Links left dirty by the migration (or restored from a backup) propose themselves too. */
+  (db.productTags||[]).forEach(function(link){
+    if(!syncNum(link.dirty))return;
+    syncQueueLinkRequest(link.productId,link.tagId);
+    link.dirty=0;link.at=Date.now();n++;
+  });
+  return n;
+}
+function syncCatUuid(kind,id){  if(id==null||id==='')return '';
+  var arr=kind==='category'?S.db.categories:kind==='tag'?S.db.tags:kind==='material'?S.db.materials:kind==='provider'?S.db.providers:S.db.products;
+  var r=(arr||[]).filter(function(x){return String(x.id)===String(id)})[0];
+  return r?syncStr(r.uuid):'';
+}
+function syncIdFor(arr,uuid){
+  if(!syncStr(uuid))return null;
+  for(var i=0;i<arr.length;i++)if(syncStr(arr[i].uuid)===syncStr(uuid))return arr[i].entryId!==undefined?arr[i].entryId:arr[i].id;
+  return null;
+}
+/* Integers are device-local. An array that keys on `entryId` (purchase entries) must not be
+   numbered from `id`, which it does not have. */
+function syncNextId(arr){
+  var m=0;
+  (arr||[]).forEach(function(x){
+    if(!x||typeof x!=='object')return;
+    var n=syncNum(x.id!==undefined?x.id:x.entryId);
+    if(n>m)m=n;
+  });
+  return m+1;
+}
+function syncLineArray(){
+  if(Array.isArray(S.db.sales)&&S.db.sales.length)return S.db.sales;
+  if(Array.isArray(S.db.saleLines)&&S.db.saleLines.length)return S.db.saleLines;
+  if(!Array.isArray(S.db.sales))S.db.sales=[];
+  return S.db.sales;
+}
+function syncLines(){return [].concat(syncLineArray(),S.db.legacySales||[])}
+/* Local state, in the shape the engine merges. Own stock is products.quantity turned into a row
+   for this location: one number, one owner, and the reason the hub never overwrites it.
+   `syncSeq` is the catalog sequence of a product and `stockSeq` is the one of its stock event;
+   they are separate because main may rename a product at seq 10 while the shop recounts it at
+   seq 12 â€” one number cannot be both. */
+function syncLocalState(){
+  var db=syncEnsureArrays(S.db),me=syncEnsureIdentity(),st=syncEmptyState();
+  function put(target,rec,drop){
+    var o={uuid:rec.uuid,at:syncNum(rec.at),dirty:syncNum(rec.dirty),syncSeq:syncNum(rec.syncSeq)};
+    Object.keys(rec).forEach(function(key){
+      if(key==='id'||key==='uuid'||key==='at'||key==='dirty'||key==='syncSeq'||(drop&&drop.indexOf(key)>=0))return;
+      o[key]=rec[key];
+    });
+    target.push(o);
+    return o;
+  }
+  db.categories.forEach(function(c){st.catalog.categories.push({uuid:c.uuid,at:c.at,dirty:c.dirty,syncSeq:syncNum(c.syncSeq),name:c.name})});
+  db.tags.forEach(function(g){st.catalog.tags.push({uuid:g.uuid,at:g.at,dirty:g.dirty,syncSeq:syncNum(g.syncSeq),name:g.name})});
+  db.products.forEach(function(p){
+    st.catalog.products.push({uuid:p.uuid,at:p.at,dirty:p.dirty,syncSeq:syncNum(p.syncSeq),name:p.name,
+      barcode:p.barcode,priceCents:syncNum(p.priceCents),categoryUuid:syncCatUuid('category',p.categoryId),
+      imageHash:syncStr(p.imageHash),quantitySnapshot:syncInt(p.quantity,0)});
+  });
+  db.productTags.forEach(function(l){
+    st.catalog.productTags.push({uuid:syncCatUuid('product',l.productId)+'|'+syncCatUuid('tag',l.tagId),
+      at:l.at||0,dirty:l.dirty||0,syncSeq:syncNum(l.syncSeq),
+      productUuid:syncCatUuid('product',l.productId),tagUuid:syncCatUuid('tag',l.tagId)});
+  });
+  db.promos.forEach(function(p){
+    st.catalog.promos.push({uuid:p.uuid,at:p.at,dirty:p.dirty,syncSeq:syncNum(p.syncSeq),name:p.name,
+      kind:p.kind||'CATEGORY',categoryUuid:syncCatUuid('category',p.categoryId),
+      productUuids:promoProductIds(p).map(function(id){return syncCatUuid('product',id)}).filter(Boolean),
+      thresholdQuantity:syncInt(p.thresholdQuantity,0),discountType:p.discountType||'FIXED',
+      discountFixedCents:syncNum(p.discountFixedCents),discountPercentBasisPoints:syncNum(p.discountPercentBasisPoints),
+      enabled:p.enabled?1:0,startsAt:p.startsAt==null?null:p.startsAt,endsAt:p.endsAt==null?null:p.endsAt});
+  });
+  ['providers','materials','materialEntries','materialEntryLines','productMaterials'].forEach(function(k){
+    (db[k]||[]).forEach(function(r){put(st.catalog[k],r)});
+  });
+  (db.locationStock||[]).forEach(function(r){
+    st.stock.push({productUuid:r.productUuid,locationId:r.locationId,quantity:syncInt(r.quantity,0),
+      at:syncNum(r.at),seq:syncNum(r.seq),reason:syncStr(r.reason),dirty:0});
+  });
+  db.products.forEach(function(p){
+    st.stock.push({productUuid:syncStr(p.uuid),locationId:syncStr(me.locationId),quantity:syncInt(p.quantity,0),
+      at:syncNum(p.stockAt||p.at),seq:syncNum(p.stockSeq),reason:syncStr(p.stockReason),dirty:syncNum(p.stockDirty)});
+  });
+  db.orders.forEach(function(o){
+    var r=put(st.sales.orders,o,['locationId']);
+    r.locationId=syncStr(o.locationId||me.locationId);
+  });
+  syncLines().forEach(function(l){
+    var ord=syncOrderByCode(l.orderId);
+    var r=put(st.sales.lines,l,['orderUuid','productUuid','orderId','productId']);
+    r.orderUuid=syncStr(l.orderUuid||(ord&&ord.uuid)||'');
+    r.productUuid=syncCatUuid('product',l.productId);
+  });
+  (db.syncRequests||[]).forEach(function(r){
+    var fields=r.fields;
+    if(!fields&&r.fieldsJson){try{fields=JSON.parse(r.fieldsJson)}catch(e){fields={}}}
+    st.requests.push({uuid:r.uuid,kind:r.kind,targetUuid:r.targetUuid,fields:fields||{},note:r.note||'',
+      at:syncNum(r.at),seq:syncNum(r.seq),syncSeq:syncNum(r.syncSeq),deviceId:syncStr(r.deviceId||me.deviceId),
+      locationId:syncStr(r.locationId||me.locationId),resolved:syncNum(r.resolved),dirty:syncNum(r.dirty)});
+  });
+  (db.syncImages||[]).forEach(function(i){
+    st.images.push({hash:syncStr(i.hash),ext:syncStr(i.ext||'jpg'),bytes:syncInt(i.bytes,0),
+      at:syncNum(i.at),seq:syncNum(i.seq),dirty:syncNum(i.dirty)});
+  });
+  (db.syncTombstones||[]).forEach(function(t){
+    st.tombstones.push({kind:t.kind,uuid:t.uuid,at:syncNum(t.at),seq:syncNum(t.seq),reason:syncStr(t.reason),dirty:syncNum(t.dirty)});
+  });
+  return syncNormaliseState(st);
+}
+function syncOrderByCode(code){
+  if(!syncStr(code))return null;
+  return (S.db.orders||[]).filter(function(o){return syncStr(o.orderId)===syncStr(code)})[0]||null;
+}
+/* The merged state already contains this device's protected pending work, so applying it is a
+   plain diff: update what is here, add what is new, drop what the tombstones hid. */
+function syncApplyState(st,hub){
+  var db=syncEnsureArrays(S.db),me=syncEnsureIdentity(),n={added:0,updated:0,removed:0,stock:0,sales:0};
+  function have(arr,uuid){return (uuid||'')&&arr.filter(function(x){return syncStr(x.uuid)===syncStr(uuid)})[0]||null}
+  function keepUuid(arr,rows){return arr.filter(function(x){return !syncIsUuid(x.uuid)||rows.some(function(r){return syncStr(r.uuid)===syncStr(x.uuid)})})}
+  var ownStock={},otherStock=[];
+  st.stock.forEach(function(r){
+    if(syncStr(r.locationId)===syncStr(me.locationId))ownStock[syncStr(r.productUuid)]=r;
+    else otherStock.push({productUuid:syncStr(r.productUuid),locationId:syncStr(r.locationId),
+      quantity:syncInt(r.quantity,0),at:syncNum(r.at),seq:syncNum(r.seq),reason:syncStr(r.reason)});
+  });
+  db.locationStock=otherStock;
+  /* categories first: products point at them */
+  db.categories=keepUuid(db.categories,st.catalog.categories);
+  st.catalog.categories.forEach(function(r){
+    var cur=have(db.categories,r.uuid);
+    if(cur){if(cur.name!==r.name){cur.name=r.name;n.updated++}cur.at=r.at;cur.syncSeq=r.seq;cur.dirty=syncNum(r.dirty)}
+    else{db.categories.push({id:syncNextId(db.categories),name:r.name,uuid:r.uuid,at:r.at,syncSeq:r.seq,dirty:syncNum(r.dirty)});n.added++}
+  });
+  db.tags=keepUuid(db.tags,st.catalog.tags);
+  st.catalog.tags.forEach(function(r){
+    var cur=have(db.tags,r.uuid);
+    if(cur){cur.name=r.name;cur.at=r.at;cur.syncSeq=r.seq;cur.dirty=syncNum(r.dirty)}
+    else{db.tags.push({id:syncNextId(db.tags),name:r.name,uuid:r.uuid,at:r.at,syncSeq:r.seq,dirty:syncNum(r.dirty)});n.added++}
+  });
+  var before=db.products.length;
+  db.products=keepUuid(db.products,st.catalog.products);
+  n.removed+=before-db.products.length;
+  st.catalog.products.forEach(function(r){
+    var cur=have(db.products,r.uuid),o=cur||{id:syncNextId(db.products),quantity:0,favourite:false};
+    o.uuid=r.uuid;o.name=r.name;o.barcode=r.barcode||o.barcode||genCode();
+    o.priceCents=syncInt(r.priceCents,0);
+    var cid=syncIdFor(db.categories,r.categoryUuid);
+    o.categoryId=cid==null?null:cid;
+    if(syncStr(r.imageHash))o.imageHash=r.imageHash;
+    if(syncStr(r.imageHash)&&syncStr(r.imageHash)!==syncStr(o.imageHash)){
+      var local=syncLocalImagePathFor(r.imageHash);
+      if(local)o.imagePath=local;
+    }
+    o.at=syncNum(r.at);o.syncSeq=syncNum(r.seq);o.dirty=syncNum(r.dirty);
+    var row=ownStock[r.uuid];
+    if(row){
+      o.quantity=syncInt(row.quantity,0);
+      o.stockReason=syncStr(row.reason);
+      o.stockSeq=syncNum(row.seq);
+      o.stockAt=Math.max(syncNum(o.stockAt),syncNum(row.at));
+      /* `row.dirty` here is the stock flag: the merged stock row is built from stockDirty.
+         Writing it into `dirty` would make a count change look like an unsent rename. */
+      o.stockDirty=syncNum(row.dirty);
+      n.stock++;
+    }
+    if(!cur){db.products.push(o);flags(o);n.added++}else n.updated++;
+  });
+  /* tag links are derived from the merged rows, so a rename or a remote re-tag lands here.
+     A link this device changed and has not pushed yet survives: on a sub it never leaves,
+     and rebuilding purely from the hub would silently undo the user's tag change. */
+  var localLinks=(db.productTags||[]).filter(function(l){return syncNum(l.dirty)}),links=[];
+  function linkKey(pid,gid){return syncStr(pid)+'|'+syncStr(gid)}
+  var taken={};
+  localLinks.forEach(function(l){taken[linkKey(l.productId,l.tagId)]=1;links.push(l)});
+  st.catalog.productTags.forEach(function(r){
+    var pid=syncIdFor(db.products,r.productUuid),gid=syncIdFor(db.tags,r.tagUuid);
+    if(pid==null||gid==null)return;
+    if(taken[linkKey(pid,gid)])return;
+    links.push({productId:pid,tagId:gid,uuid:r.uuid,at:syncNum(r.at),syncSeq:syncNum(r.seq),dirty:0});
+  });
+  db.productTags=links;
+  /* supplies and providers: pass-through here. The desktop does not edit them, but dropping
+     them on the floor would delete the shop's cost data for everybody else next push. */
+  ['providers','materials','materialEntries','materialEntryLines','productMaterials'].forEach(function(key){
+    var rows=st.catalog[key]||[],arr=db[key]||[];
+    var before=arr.length;
+    arr=arr.filter(function(x){return !syncIsUuid(x.uuid)||have(rows,x.uuid)});
+    n.removed+=before-arr.length;
+    rows.forEach(function(r){
+      var cur=have(arr,r.uuid),o=cur;
+      if(!o){o={id:syncNextId(arr)};arr.push(o)}
+      Object.keys(r).forEach(function(k2){if(k2!=='id')o[k2]=r[k2]});
+      o.id=cur?cur.id:o.id;
+      o.dirty=0;o.syncSeq=syncNum(r.seq);
+      if(!cur)n.added++;
+    });
+    db[key]=arr;
+  });
+  var promoKeep=db.promos.filter(function(p){return !syncIsUuid(p.uuid)||have(st.catalog.promos,p.uuid)});
+  n.removed+=db.promos.length-promoKeep.length;
+  st.catalog.promos.forEach(function(r){
+    var cur=have(promoKeep,r.uuid),o=cur||{id:syncNextId(promoKeep)};
+    o.uuid=r.uuid;o.name=r.name;o.kind=r.kind==='PRODUCTS'?'PRODUCTS':'CATEGORY';
+    var cid=syncIdFor(db.categories,r.categoryUuid);
+    o.categoryId=cid==null?null:cid;
+    o.productIds=(r.productUuids||[]).map(function(u){return syncIdFor(db.products,u)}).filter(function(x){return x!=null});
+    o.thresholdQuantity=syncInt(r.thresholdQuantity,0);
+    o.discountType=r.discountType==='PERCENT'?'PERCENT':'FIXED';
+    o.discountFixedCents=syncNum(r.discountFixedCents);
+    o.discountPercentBasisPoints=syncNum(r.discountPercentBasisPoints);
+    o.enabled=!!r.enabled;o.startsAt=r.startsAt==null?null:r.startsAt;o.endsAt=r.endsAt==null?null:r.endsAt;
+    o.at=r.at;o.syncSeq=r.seq;o.dirty=syncNum(r.dirty);
+    if(!cur)promoKeep.push(o);
+  });
+  db.promos=promoKeep;
+  /* sales: events, so unseen uuids are inserted and hidden ones simply are not in st */
+  var orderKeep=db.orders.filter(function(o){return !syncIsUuid(o.uuid)||have(st.sales.orders,o.uuid)});
+  n.removed+=db.orders.length-orderKeep.length;
+  st.sales.orders.forEach(function(r){
+    var cur=have(orderKeep,r.uuid),o=cur||{};
+    Object.keys(r).forEach(function(k){if(k!=='id')o[k]=r[k]});
+    o.locationId=syncStr(r.locationId||me.locationId);
+    o.dirty=syncNum(r.dirty);o.syncSeq=syncNum(r.seq);
+    if(!cur){o.id=syncNextId(orderKeep);orderKeep.push(o);n.sales++}
+  });
+  db.orders=orderKeep;
+  var primary=syncLineArray(),legacy=db.legacySales||[],known={};
+  st.sales.lines.forEach(function(r){known[syncStr(r.uuid)]=r});
+  function filterLines(arr){
+    var out=[];
+    arr.forEach(function(l){
+      if(syncIsUuid(l.uuid)&&!known[syncStr(l.uuid)])return;
+      var r=known[syncStr(l.uuid)];
+      if(r){
+        var o=l;
+        Object.keys(r).forEach(function(k){if(k!=='id'&&k!=='orderUuid'&&k!=='productUuid')o[k]=r[k]});
+        var pid=syncIdFor(db.products,r.productUuid);
+        o.productId=pid==null?0:pid;
+        var ord=(st.sales.orders.filter(function(x){return syncStr(x.uuid)===syncStr(r.orderUuid)})[0]);
+        o.orderId=ord?syncStr(ord.orderId):syncStr(o.orderId||'');
+        o.dirty=syncNum(r.dirty);o.syncSeq=syncNum(r.seq);
+      }
+      out.push(l);
+    });
+    return out;
+  }
+  db.sales=filterLines(primary);
+  db.legacySales=filterLines(legacy);
+  if(Array.isArray(db.saleLines)&&db.saleLines!==db.sales)db.saleLines=db.sales;
+  st.sales.lines.forEach(function(r){
+    if(have(db.sales,r.uuid))return;
+    var o={uuid:r.uuid,at:syncNum(r.at),dirty:syncNum(r.dirty),syncSeq:syncNum(r.seq)};
+    Object.keys(r).forEach(function(k){if(k!=='id'&&k!=='orderUuid'&&k!=='productUuid')o[k]=r[k]});
+    var pid=syncIdFor(db.products,r.productUuid);
+    o.productId=pid==null?0:pid;
+    var ord=st.sales.orders.filter(function(x){return syncStr(x.uuid)===syncStr(r.orderUuid)})[0];
+    o.orderId=ord?syncStr(ord.orderId):syncStr(o.orderId||'');
+    o.id=syncNextId(db.sales)||1;
+    db.sales.push(o);n.sales++;
+  });
+  db.syncTombstones=st.tombstones.map(function(t){
+    return {kind:t.kind,uuid:t.uuid,at:syncNum(t.at),seq:syncNum(t.seq),reason:syncStr(t.reason),dirty:syncNum(t.dirty)};
+  });
+  db.syncRequests=st.requests.map(function(r){
+    return {uuid:r.uuid,kind:r.kind,targetUuid:r.targetUuid,fields:r.fields||{},note:syncStr(r.note),
+      at:syncNum(r.at),seq:syncNum(r.seq),deviceId:syncStr(r.deviceId),locationId:syncStr(r.locationId),
+      resolved:syncNum(r.resolved),dirty:syncNum(r.dirty)};
+  });
+  db.syncImages=st.images.map(function(i){
+    return {hash:syncStr(i.hash),ext:syncStr(i.ext||'jpg'),bytes:syncInt(i.bytes,0),at:syncNum(i.at),seq:syncNum(i.seq),dirty:syncNum(i.dirty)};
+  });
+  if(hub&&Array.isArray(hub.locations))db.syncLocations=hub.locations.map(function(l){
+    return {locationId:l.locationId,name:l.name,role:l.role,deviceId:syncStr(l.deviceId||''),lastSeenAt:syncNum(l.lastSeenAt),note:syncStr(l.note||'')};
+  });
+  SYNC.lastMerge=st;
+  return n;
+}
+function syncDirtyCount(st){
+  var n=0;
+  syncAllLists(st).forEach(function(p){p[1].forEach(function(r){if(syncNum(r.dirty))n++})});
+  return n;
+}
+
+/* ---------- photos: content-addressed blobs ---------- */
+/* A photo is named by the sha256 of its bytes, so the same picture pushed from two devices is
+   stored once, a blob can never conflict, and "do I already have this?" is a hash lookup
+   instead of a download. crypto.subtle is not used: this page is opened from file:// and over
+   plain http:// from a NAS, and a Web Crypto digest needs a secure context. */
+var SYNC_SHA_K=[
+  0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,
+  0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
+  0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,
+  0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,
+  0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,
+  0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,
+  0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,
+  0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
+function syncSha256Hex(bytes){
+  var K=SYNC_SHA_K,h=[0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];
+  var l=bytes.length,pad=new Uint8Array(Math.ceil((l+9)/64)*64);
+  pad.set(bytes);pad[l]=0x80;
+  var bits=l*8,hi=Math.floor(bits/0x100000000),lo=bits>>>0,n=pad.length;
+  pad[n-8]=(hi>>>24)&255;pad[n-7]=(hi>>>16)&255;pad[n-6]=(hi>>>8)&255;pad[n-5]=hi&255;
+  pad[n-4]=(lo>>>24)&255;pad[n-3]=(lo>>>16)&255;pad[n-2]=(lo>>>8)&255;pad[n-1]=lo&255;
+  var w=new Uint32Array(64),i,j;
+  function rotr(x,n){return (x>>>n)|(x<<(32-n))}
+  for(i=0;i<pad.length;i+=64){
+    for(j=0;j<16;j++)w[j]=(pad[i+j*4]<<24)|(pad[i+j*4+1]<<16)|(pad[i+j*4+2]<<8)|pad[i+j*4+3];
+    for(j=16;j<64;j++){
+      var s0=rotr(w[j-15],7)^rotr(w[j-15],18)^(w[j-15]>>>3);
+      var s1=rotr(w[j-2],17)^rotr(w[j-2],19)^(w[j-2]>>>10);
+      w[j]=(w[j-16]+s0+w[j-7]+s1)>>>0;
+    }
+    var a=h[0],b=h[1],c=h[2],d=h[3],e=h[4],f=h[5],g=h[6],hh=h[7];
+    for(j=0;j<64;j++){
+      var S1=rotr(e,6)^rotr(e,11)^rotr(e,25),ch=(e&f)^(~e&g),t1=(hh+S1+ch+K[j]+w[j])>>>0;
+      var S0=rotr(a,2)^rotr(a,13)^rotr(a,22),mj=(a&b)^(a&c)^(b&c),t2=(S0+mj)>>>0;
+      hh=g;g=f;f=e;e=(d+t1)>>>0;d=c;c=b;b=a;a=(t1+t2)>>>0;
+    }
+    h[0]=(h[0]+a)>>>0;h[1]=(h[1]+b)>>>0;h[2]=(h[2]+c)>>>0;h[3]=(h[3]+d)>>>0;
+    h[4]=(h[4]+e)>>>0;h[5]=(h[5]+f)>>>0;h[6]=(h[6]+g)>>>0;h[7]=(h[7]+hh)>>>0;
+  }
+  return h.map(function(x){var s=x.toString(16);while(s.length<8)s='0'+s;return s}).join('');
+}
+function syncB64ToBytes(b64){
+  var bin=atob(b64.replace(/\s/g,'')),u=new Uint8Array(bin.length);
+  for(var i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
+  return u;
+}
+function syncBytesToB64(u){
+  var s='',CH=8192;
+  for(var i=0;i<u.length;i+=CH)s+=String.fromCharCode.apply(null,u.subarray(i,i+CH));
+  return btoa(s);
+}
+function syncBytesToDataUrl(bytes,ext){
+  return 'data:image/'+(ext==='png'?'png':'jpeg')+';base64,'+syncBytesToB64(bytes);
+}
+function syncDataUrlParts(u){
+  var b64=String(u||'').split(',')[1]||'',bytes=syncB64ToBytes(b64);
+  return {b64:b64,bytes:bytes,hash:syncSha256Hex(bytes)};
+}
+/* The data URL for the bytes of a product's photo, from the thumbnail store. */
+function syncImageBytesFor(p){
+  var u=p&&p.imagePath&&S.imgs[p.imagePath];
+  if(!u||u.indexOf(',')<0)return null;
+  return syncB64ToBytes(u.split(',')[1]);
+}
+function syncImageBytesByHash(hash){
+  var want=syncStr(hash),found=null;
+  (S.db.products||[]).forEach(function(p){
+    if(found||syncStr(p.imageHash)!==want||!p.imagePath||!S.imgs[p.imagePath])return;
+    found=syncImageBytesFor(p);
+  });
+  if(!found){
+    Object.keys(S.imgs||{}).forEach(function(path){
+      if(found||syncStr(path).indexOf('img-sync-'+want.slice(0,16))!==0)return;
+      var u=S.imgs[path];
+      if(u&&u.indexOf(',')>=0)found=syncB64ToBytes(u.split(',')[1]);
+    });
+  }
+  return found;
+}
+function syncLocalImagePathFor(hash){
+  var hit=null,want=syncStr(hash);
+  if(!want)return null;
+  (S.db.products||[]).forEach(function(p){
+    if(hit||!p.imagePath||!S.imgs[p.imagePath])return;
+    if(syncStr(p.imageHash)===want)hit=p.imagePath;
+  });
+  if(!hit){
+    Object.keys(S.imgs||{}).forEach(function(path){
+      if(!hit&&syncStr(path)===('img-sync-'+want.slice(0,16)+'.jpg'))hit=path;
+    });
+  }
+  return hit;
+}
+function syncHasImage(hash){return !!syncLocalImagePathFor(hash)}
+/* Give every existing photo a content hash exactly once. Runs after load/import; pure JS so it
+   works on file://, and idempotent so opening the page does not re-hash the whole catalogue. */
+function syncIndexImages(){
+  if(!S.db||!S.imgs)return 0;
+  var db=syncEnsureArrays(S.db),added=0,now=Date.now();
+  db.products.forEach(function(p){
+    if(!p||!p.imagePath||!S.imgs[p.imagePath])return;
+    var hash=syncStr(p.imageHash);
+    if(!hash){
+      var u=S.imgs[p.imagePath];
+      if(!u||u.indexOf(',')<0)return;
+      hash=syncSha256Hex(syncB64ToBytes(u.split(',')[1]));
+      p.imageHash=hash;
+      if(p.dirty==null)p.dirty=1;
+      added++;
+    }
+    var row=db.syncImages.filter(function(i){return syncStr(i.hash)===hash})[0];
+    if(!row){
+      db.syncImages.push({hash:hash,ext:'jpg',bytes:syncImageBytesFor(p)?syncImageBytesFor(p).length:0,
+        at:now,seq:0,dirty:1});
+      added++;
+    }
+  });
+  return added;
+}
+function syncSetProductImage(product,dataUrl){
+  if(!product||!dataUrl||dataUrl.indexOf(',')<0)return;
+  var bytes=syncB64ToBytes(dataUrl.split(',')[1]),hash=syncSha256Hex(bytes);
+  product.imageHash=hash;
+  syncEnsureArrays(S.db);
+  var row=S.db.syncImages.filter(function(i){return syncStr(i.hash)===hash})[0];
+  if(!row)S.db.syncImages.push({hash:hash,ext:'jpg',bytes:bytes.length,at:Date.now(),seq:0,dirty:1});
+  else{row.bytes=bytes.length;row.dirty=1;row.at=Date.now()}
+}
+
+/* ---------- transports: one interface, two backends ---------- */
+/* Both speak the same shape, so the loop below cannot care where the shop's data lives:
+   list() tells what exists, readText()/readBytes() fetch one file, commit() writes a set of
+   files and the new hub.json as one atomic step, and fails if the hub moved under us. */
+function syncRepoParts(repo){
+  var s=syncStr(repo).trim().replace(/\.git$/,'').replace(/^https?:\/\/github\.com\//,'');
+  var m=s.match(/^([^\/\s]+)\/([^\/\s]+)$/);
+  if(!m)throw new Error(t('Enter the repository as owner/name, for example jadok/stock-hub.'));
+  return {owner:m[1],name:m[2]};
+}
+function ghUrl(parts,rest){return SYNC_BASE+'/repos/'+parts.owner+'/'+parts.name+rest}
+function ghRequest(url,opts){
+  opts=opts||{};
+  var cfg=syncCfg(),headers={'Accept':opts.raw?'application/vnd.github.raw+json':'application/vnd.github+json',
+    'X-GitHub-Api-Version':'2022-11-28'};
+  if(cfg.token)headers.Authorization='Bearer '+cfg.token;
+  var init={method:opts.method||'GET',headers:headers};
+  if(opts.body!==undefined){headers['Content-Type']='application/json';init.body=JSON.stringify(opts.body)}
+  return fetch(url,init).then(function(r){
+    if(r.ok){
+      if(opts.raw)return r.arrayBuffer();
+      if(r.status===204)return null;
+      return r.json();
+    }
+    return r.text().then(function(txt){
+      var msg='';try{msg=JSON.parse(txt).message||''}catch(e){}
+      var err=new Error(r.status===401?t('The token was rejected. Check it in GitHub and try again.'):
+        r.status===403?t('GitHub refused access (403). The token needs Contents read and write on this repo.'):
+        r.status===404?t('Repository or file not found (404): {msg}',{msg:msg||url}):
+        r.status===409||r.status===422?t('The hub changed while pushing.'):
+        'HTTP '+r.status+(msg?' Â· '+msg:''));
+      err.status=r.status;
+      err.cas=(r.status===409||r.status===422);
+      throw err;
+    });
+  });
+}
+function syncGhReset(){var g=GhTransport;g.cache=null;g.cacheToken='';g.treeSha=''}
+var GhTransport={
+  name:'github',cache:null,cacheToken:'',treeSha:'',parts:null,branchName:'',
+  open:function(){
+    var self=this,parts=syncRepoParts(syncCfg().repo),branchName=syncCfg().branch||'main';
+    self.parts=parts;self.branchName=branchName;self.cache=null;self.cacheToken='';self.treeSha='';
+    var br=encodeURIComponent(branchName);
+    return ghRequest(ghUrl(parts,'/git/ref/heads/'+br)).then(function(j){
+      var commit=j.object&&j.object.sha;
+      if(!commit)throw new Error(t('The branch {branch} has no commits yet.',{branch:branchName}));
+      return ghRequest(ghUrl(parts,'/git/commits/'+commit)).then(function(c){
+        self.treeSha=c&&c.tree&&c.tree.sha||'';
+        return {token:commit,treeSha:self.treeSha,parts:parts,branch:br,branchName:branchName};
+      });
+    },function(e){
+      if(e&&e.status===404)return {token:'',treeSha:'',parts:parts,branch:br,branchName:branchName};
+      throw e;
+    });
+  },
+  list:function(ctx){
+    if(!ctx.token)return Promise.resolve({tree:{},files:[]});
+    var self=this;
+    if(this.cache&&this.cacheToken===ctx.token)return Promise.resolve(this.cache);
+    return ghRequest(ghUrl(ctx.parts,'/git/trees/'+ctx.branch+'?recursive=1')).then(function(t){
+      var files={},list=[];
+      (t.tree||[]).forEach(function(e){
+        if(e.type!=='blob')return;
+        files[e.path]=e.sha;list.push({path:e.path,size:e.size||0});
+      });
+      self.cache={tree:files,files:list,truncated:!!t.truncated};
+      self.cacheToken=ctx.token;
+      return self.cache;
+    });
+  },
+  readText:function(path,ctx){
+    return this.list(ctx).then(function(l){
+      var sha=l.tree[path];
+      if(!sha)throw new Error(t('The hub is missing {path}.',{path:path}));
+      return ghRequest(ghUrl(ctx.parts,'/git/blobs/'+sha),{raw:true}).then(function(buf){
+        return new TextDecoder('utf-8').decode(new Uint8Array(buf));
+      });
+    });
+  },
+  readBytes:function(path,ctx){
+    return this.list(ctx).then(function(l){
+      var sha=l.tree[path];
+      if(!sha)throw new Error(t('The hub is missing {path}.',{path:path}));
+      return ghRequest(ghUrl(ctx.parts,'/git/blobs/'+sha),{raw:true}).then(function(buf){return new Uint8Array(buf)});
+    });
+  },
+  /* Blobs, one commit, then the ref moves. force:false is the compare-and-swap: if another
+     device pushed while we were merging, GitHub refuses the ref update and the engine rebases.
+     A repo with no branch yet gets its first commit and ref here, from the same file set. */
+  commit:function(ctx,files,hubText,message){
+    var self=this,all=files.concat([{path:syncJoin(syncCfg().prefix,'hub.json'),text:hubText}]);
+    if(!ctx.token){
+      return this.putBlobs(ctx,all).then(function(items){
+        return ghRequest(ghUrl(ctx.parts,'/git/trees'),{method:'POST',body:{tree:items}});
+      }).then(function(t){
+        return ghRequest(ghUrl(ctx.parts,'/git/commits'),{method:'POST',body:{message:message,tree:t.sha,parents:[],
+          author:{name:'Crummy Stock',email:'sync@crummystock.local'},committer:{name:'Crummy Stock',email:'sync@crummystock.local'}}});
+      }).then(function(c){
+        return ghRequest(ghUrl(ctx.parts,'/git/refs'),{method:'POST',body:{ref:'refs/heads/'+ctx.branchName,sha:c.sha}});
+      }).then(function(){syncGhReset();return {sha:''}});
+    }
+    var listP=this.list(ctx);
+    return listP.then(function(l){
+      var wanted=all.filter(function(f){
+        if(l.tree[f.path]&&f.keepExisting)return false;
+        return true;
+      });
+      return self.putBlobs(ctx,wanted).then(function(items){
+        return ghRequest(ghUrl(ctx.parts,'/git/trees'),{method:'POST',body:{base_tree:ctx.treeSha||undefined,tree:items}});
+      });
+    }).then(function(t){
+      return ghRequest(ghUrl(ctx.parts,'/git/commits'),{method:'POST',body:{message:message,tree:t.sha,parents:[ctx.token],
+        author:{name:'Crummy Stock',email:'sync@crummystock.local'},
+        committer:{name:'Crummy Stock',email:'sync@crummystock.local'}}});
+    }).then(function(c){
+      return ghRequest(ghUrl(ctx.parts,'/git/refs/heads/'+ctx.branch),{method:'PATCH',body:{sha:c.sha,force:false}});
+    }).then(function(){syncGhReset();return {sha:''}},function(e){
+      syncGhReset();
+      if(e&&e.cas){e.cas=true}
+      throw e;
+    });
+  },
+  putBlobs:function(ctx,files){
+    var self=this;
+    return Promise.all(files.map(function(f){
+      var bytes=f.bytes?f.bytes:new TextEncoder().encode(f.text||'');
+      return ghRequest(ghUrl(ctx.parts,'/git/blobs'),{method:'POST',body:{content:syncBytesToB64(bytes),encoding:'base64'}})
+        .then(function(b){return {path:f.path,mode:'100644',type:'blob',sha:b.sha}});
+    }));
+  }
+};
+
+/* The folder backend: the same files on a share this computer can already reach. The browser
+   cannot open \\NUBECITA\... by itself, so the user points the File System Access picker at the
+   folder once and the page keeps the handle in IndexedDB. */
+var FolderTransport={
+  name:'folder',
+  open:function(){
+    if(!window.showDirectoryPicker)throw new Error(t('This browser cannot open a folder. Use Chrome or Edge, or sync with a GitHub repository instead.'));
+    if(!SYNC.dir)throw new Error(t('Choose the sync folder first.'));
+    var p=syncCfg().prefix.split('/').filter(Boolean),h=SYNC.dir;
+    function ensure(dir,parts){
+      if(!parts.length)return Promise.resolve(dir);
+      return dir.getDirectoryHandle(parts[0],{create:true}).then(function(d){return ensure(d,parts.slice(1))});
+    }
+    return (h.queryPermission?h.queryPermission({mode:'readwrite'}):Promise.resolve('granted'))
+      .then(function(g){
+        if(g==='granted')return g;
+        return h.requestPermission({mode:'readwrite'});
+      }).then(function(g){
+        if(g!=='granted')throw new Error(t('Permission to use that folder was not given.'));
+        return ensure(h,p);
+      }).then(function(dir){return {token:'folder',dir:dir}});
+  },
+  file:function(ctx,path){
+    var parts=String(path).split('/').filter(Boolean),name=parts.pop(),d=ctx.dir;
+    function walk(list){
+      if(!list.length)return Promise.resolve(d);
+      return d.getDirectoryHandle(list[0]).then(function(x){return walk(list.slice(1))});
+    }
+    return walk(parts).then(function(sub){return sub.getFileHandle(name)})
+      .then(function(fh){return fh.getFile()}).catch(function(){return null});
+  },
+  list:function(ctx){
+    var files={},out=[];
+    function walk(dir,rel){
+      if(!dir.entries)return Promise.resolve();
+      var it=dir.entries(),steps=[];
+      function step(){
+        return it.next().then(function(r){
+          if(r.done)return null;
+          var e=r.value,name=(rel?rel+'/':'')+e.name;
+          if(e.kind==='file'){
+            steps.push(e.getFile().then(function(f){files[name]=true;out.push({path:name,size:f.size})}));
+          }else if(e.kind==='directory'){
+            steps.push(dir.getDirectoryHandle(e.name).then(function(d){return walk(d,name)}));
+          }
+          return step();
+        });
+      }
+      return step().then(function(){return Promise.all(steps)});
+    }
+    return walk(ctx.dir,'').then(function(){return {tree:files,files:out}});
+  },
+  readText:function(path,ctx){
+    return this.file(ctx,ctx.rel(path)).then(function(f){
+      return f?f.text():Promise.reject(new Error(t('The hub is missing {path}.',{path:path})));
+    });
+  },
+  readBytes:function(path,ctx){
+    return this.file(ctx,ctx.rel(path)).then(function(f){
+      return f?f.arrayBuffer().then(function(b){return new Uint8Array(b)}):Promise.reject(new Error(t('The hub is missing {path}.',{path:path})));
+    });
+  },
+  writeFile:function(ctx,path,data){
+    var parts=String(path).split('/').filter(Boolean),name=parts.pop();
+    function ensure(dir,list){
+      if(!list.length)return Promise.resolve(dir);
+      return dir.getDirectoryHandle(list[0],{create:true}).then(function(d){return ensure(d,list.slice(1))});
+    }
+    return ensure(ctx.dir,parts).then(function(d){return d.getFileHandle(name,{create:true})})
+      .then(function(fh){return fh.createWritable()})
+      .then(function(w){return w.write(data).then(function(){return w.close()})});
+  },
+  readLock:function(ctx){
+    return this.file(ctx,'hub.lock').then(function(f){return f?f.text():''}).catch(function(){return ''});
+  },
+  commit:function(ctx,files,hubText,message){
+    var self=this,cfg=syncCfg(),now=Date.now(),lock=JSON.stringify({deviceId:cfg.deviceId,at:now});
+    function casError(){var e=new Error(t('The hub changed while pushing.'));e.cas=true;return e}
+    return this.readLock(ctx).then(function(txt){
+      var cur={};try{cur=JSON.parse(txt||'{}')}catch(e){}
+      if(cur.deviceId&&cur.deviceId!==cfg.deviceId&&now-syncNum(cur.at)<SYNC_LOCK_AGE)throw casError();
+      return self.writeFile(ctx,'hub.lock',lock);
+    }).then(function(){
+      /* blobs and revs first, hub.json last: nothing reads a payload the manifest does not
+         name, so a half-finished sync is invisible to every other device. */
+      return files.reduce(function(p,f){
+        return p.then(function(){
+          if(f.keepExisting){
+            return self.file(ctx,ctx.rel(f.path)).then(function(existing){
+              if(existing)return null;
+              return self.writeFile(ctx,ctx.rel(f.path),f.bytes||f.text||'');
+            });
+          }
+          return self.writeFile(ctx,ctx.rel(f.path),f.bytes||f.text||'');
+        });
+      },Promise.resolve());
+    }).then(function(){
+      return self.writeFile(ctx,'hub.json',hubText);
+    }).then(function(){
+      return self.readLock(ctx);
+    }).then(function(txt){
+      var cur={};try{cur=JSON.parse(txt||'{}')}catch(e){}
+      if(cur.deviceId!==cfg.deviceId)throw casError();
+      return self.dirRemove(ctx,'hub.lock').catch(function(){});
+    }).then(function(){return {sha:''}});
+  },
+  dirRemove:function(ctx,name){
+    return ctx.dir.removeEntry?ctx.dir.removeEntry(name).catch(function(){}):Promise.resolve();
+  }
+};
+var SYNC_TRANSPORT=null;
+function syncTransport(){
+  var tr=syncCfg().transport==='folder'?FolderTransport:GhTransport;
+  return {impl:tr,open:function(){
+    return tr.open.call(tr).then(function(ctx){
+      var pre=syncPrefix(syncCfg().prefix);
+      ctx.rel=function(path){
+        var p=String(path);
+        var rel=p.indexOf(pre)===0?p.slice(pre.length):p;
+        return rel.split('/').filter(Boolean).join('/');
+      };
+      SYNC_TRANSPORT=tr;
+      return ctx;
+    });
+  }};
+}
+
+
+/* ---------- hub session: read, merge, push ---------- */
+function syncAppVersion(){return 'web'}
+function syncPath(rel){return syncJoin(syncCfg().prefix,rel)}
+function syncMe(){var c=syncEnsureIdentity();return {deviceId:c.deviceId,locationId:c.locationId,role:c.role}}
+function syncHubConfigured(){var c=syncCfg();return c.transport==='folder'?!!(c.folderName||SYNC.dir):!!syncStr(c.repo)}
+function syncCheckHub(h){
+  if(!h||typeof h!=='object')throw new Error(t('The hub file is not valid JSON.'));
+  if(h.format!==FMT_HUB)throw new Error(t('That folder or repository is not a Crummy Stock hub.'));
+  if(syncNum(h.version)>SYNC_VERSION)throw new Error(t('The hub was written by a newer version of the app. Update this app before syncing.'));
+  if(syncCfg().hubId&&syncStr(h.hubId)!==syncStr(syncCfg().hubId))
+    throw new Error(t('The hub identity changed. Check that you opened the right repository or folder.'));
+}
+function syncAdoptHub(h){
+  if(!h)return;
+  var cfg=syncCfg();
+  cfg.hubId=syncStr(h.hubId);
+  if(h.mainLocation&&syncStr(h.mainLocation)===syncStr(cfg.locationId))cfg.role='main';
+}
+function syncReadHub(tr,ctx){
+  var path=syncPath('hub.json');
+  return tr.impl.list(ctx).then(function(l){
+    if(!l.tree[path])return null;
+    return tr.impl.readText(path,ctx).then(function(txt){
+      var h;try{h=JSON.parse(txt)}catch(e){throw new Error(t('The hub file is not valid JSON.'))}
+      syncCheckHub(h);return h;
+    });
+  });
+}
+function syncCheckRev(rev,entry,prev){
+  if(rev.format!==FMT_REV)throw new Error(t('A sync file has an unknown format. Stop and update the app.'));
+  if(syncNum(rev.version)>SYNC_VERSION)throw new Error(t('A sync file was written by a newer version of the app.'));
+  if(entry&&syncNum(rev.seq)!==syncNum(entry.seq))throw new Error(t('The hub is damaged: a revision number does not match its index.'));
+  if(prev!=null&&rev.prevSeq!=null&&syncNum(rev.prevSeq)!==prev)
+    throw new Error(t('The hub is damaged: a revision is missing. Nothing was changed here.'));
+  if(syncStr(rev.kind)!=='main'&&syncStr(rev.kind)!=='sub')
+    throw new Error(t('The hub is damaged: a revision has no kind.'));
+}
+function syncCheckSnapshot(snap){
+  if(snap.format!==FMT_SNAPSHOT)throw new Error(t('A snapshot file has an unknown format.'));
+  if(syncNum(snap.version)>SYNC_VERSION)throw new Error(t('A snapshot was written by a newer version of the app.'));
+}
+/* Pull never writes to the hub. It reads the manifest, the snapshot it names and every rev after
+   the last applied one, merges them together with this device's own unpushed rows, and only then
+   touches the local tables. */
+function syncPullOnce(tr,ctx){
+  var cfg=syncCfg(),now=Date.now(),floor=syncInt(cfg.lastSeq,0);
+  return syncReadHub(tr,ctx).then(function(hub){
+    if(!hub){SYNC.hubOnly=null;return {hub:null,skipped:true,revs:0,conflicts:[]};}
+    syncAdoptHub(hub);
+    var snapP=Promise.resolve(null);
+    if(hub.snapshotPath&&syncNum(hub.snapshotSeq)>floor){
+      snapP=tr.impl.readText(syncPath(hub.snapshotPath),ctx).then(function(txt){
+        var s;try{s=JSON.parse(txt)}catch(e){throw new Error(t('The hub snapshot is not valid JSON.'))}
+        syncCheckSnapshot(s);return s;
+      });
+    }
+    return snapP.then(function(snap){
+      var floor2=Math.max(floor,snap?syncNum(snap.seq):0);
+      var entries=(hub.revs||[]).filter(function(r){return syncNum(r.seq)>floor2})
+        .sort(function(a,b){return syncNum(a.seq)-syncNum(b.seq)});
+      var prev=snap?syncNum(snap.seq):floor2,jobs=[];
+      entries.forEach(function(entry){
+        var rel=entry.path||syncRevPath(syncNum(entry.seq),entry.deviceId);
+        jobs.push(tr.impl.readText(syncPath(rel),ctx).then(function(txt){
+          var rev;try{rev=JSON.parse(txt)}catch(e){throw new Error(t('A sync revision is not valid JSON.'))}
+          syncCheckRev(rev,entry,prev);prev=syncNum(rev.seq);return rev;
+        }));
+      });
+      return Promise.all(jobs).then(function(revs){
+        var mergeCtx={me:syncMe(),lastAppliedSeq:floor,nowMs:now,appVersion:syncAppVersion()};
+        var localState=syncLocalState();
+        /* The replay base. A hub snapshot is authoritative when this device is behind compaction;
+           otherwise the stored base *is* the hub as this device last saw it. With no base yet
+           (first run after upgrade), clean local rows are the hub's state and dirty ones are not
+           part of it — which makes the first diff wide but never wrong. */
+        var baseSnap=snap||(SYNC.base?syncStateAt(SYNC.base,floor):syncCleanState(localState,floor));
+        /* What the hub believes without this device's unpushed work: the base mirror plus the
+           pulled revs, never an empty state. A push diffs against this. */
+        var remote=syncMerge({hub:hub,ctx:mergeCtx,snapshot:baseSnap,revs:revs,local:null}).state;
+        var res=syncMerge({hub:hub,ctx:mergeCtx,snapshot:baseSnap,revs:revs,local:localState,base:SYNC.base});
+        SYNC.hubOnly=remote;
+        syncApplyState(res.state,hub);
+        /* The local rows are now the three-way blend; the base becomes the hub's own state, so
+           the next edit is measured against what the hub really has. If the push below succeeds,
+           it is advanced again to include the pushed edits. */
+        SYNC.base=syncBaseOf(remote);
+        SYNC.baseMerged=syncBaseOf(res.state);
+        syncSaveBase();
+        cfg.lastSeq=res.lastAppliedSeq;cfg.lastSyncAt=now;cfg.hubId=syncStr(hub.hubId);
+        return save().then(function(){
+          return syncDownloadMissing(tr,ctx,res.state).then(function(images){
+            return {hub:hub,revs:revs.length,conflicts:res.conflicts,images:images,seq:res.lastAppliedSeq};
+          });
+        });
+      });
+    });
+  });
+}
+/* Blobs are fetched only for photos the merged catalogue references and this device does not
+   already hold; the hash is verified, because a truncated download must never become a product
+   photo. */
+function syncDownloadMissing(tr,ctx,state){
+  var cfg=syncCfg();
+  if(!cfg.photos)return Promise.resolve(0);
+  var have={},seen={},want=[];
+  (S.db.products||[]).forEach(function(p){if(p.imageHash&&syncHasImage(p.imageHash))have[syncStr(p.imageHash)]=1});
+  (state.catalog.products||[]).forEach(function(p){
+    var h=syncStr(p.imageHash).toLowerCase();
+    if(!h||seen[h]||have[h])return;
+    seen[h]=1;want.push(h);
+  });
+  return want.reduce(function(chain,hash){
+    return chain.then(function(n){
+      return tr.impl.readBytes(syncPath(syncBlobPath(hash,'jpg')),ctx).then(function(bytes){
+        if(syncSha256Hex(bytes)!==hash)return n;
+        var path='img-sync-'+hash.slice(0,16)+'.jpg';
+        S.imgs[path]=syncBytesToDataUrl(bytes,'jpg');
+        (S.db.products||[]).forEach(function(p){if(syncStr(p.imageHash)===hash)p.imagePath=path});
+        return n+1;
+      }).catch(function(){return n});
+    });
+  },Promise.resolve(0)).then(function(n){return n?save().then(function(){return n}):n});
+}
+function syncLocationRow(cfg,now,old){
+  var row=old?JSON.parse(JSON.stringify(old)):{locationId:cfg.locationId,createdAt:now,createdBy:cfg.deviceId};
+  row.locationId=cfg.locationId;row.name=cfg.locationName||cfg.locationId;row.role=cfg.role;
+  row.lastSeenAt=now;row.note=syncStr(row.note||'');
+  return row;
+}
+function syncDeviceRow(cfg,now,seq){
+  return {deviceId:cfg.deviceId,locationId:cfg.locationId,name:cfg.deviceName||cfg.deviceId,
+    platform:'web',appVersion:syncAppVersion(),lastSyncAt:now,lastSeenSeq:syncNum(seq)};
+}
+function syncNewHub(cfg,now){
+  if(cfg.role!=='main')
+    throw new Error(t('The first device to sync must be the main inventory. Set this device to main, sync once, then add the others.'));
+  return {format:FMT_HUB,version:SYNC_VERSION,
+    hubId:'hub-'+syncRandomUuid().replace(/-/g,'').slice(0,8),
+    createdAt:now,updatedAt:now,updatedBy:cfg.deviceId,seq:0,head:'',snapshotSeq:0,snapshotPath:'',
+    catalogOwner:cfg.deviceId,mainLocation:cfg.locationId,
+    locations:[syncLocationRow(cfg,now)],devices:[syncDeviceRow(cfg,now,0)],revs:[]};
+}
+function syncHubAdvance(hub,rev,cfg,now){
+  var h=JSON.parse(JSON.stringify(hub)),seq=syncNum(rev.seq);
+  h.seq=seq;h.head=rev.revId;h.updatedAt=now;h.updatedBy=cfg.deviceId;
+  if(cfg.role==='main'&&(!h.catalogOwner||h.catalogOwner===cfg.deviceId)){h.catalogOwner=cfg.deviceId;h.mainLocation=cfg.locationId}
+  var oldLoc=(h.locations||[]).filter(function(l){return l.locationId===cfg.locationId})[0];
+  h.locations=(h.locations||[]).filter(function(l){return l.locationId!==cfg.locationId})
+    .concat([syncLocationRow(cfg,now,oldLoc)]);
+  h.devices=(h.devices||[]).filter(function(d){return d.deviceId!==cfg.deviceId})
+    .concat([syncDeviceRow(cfg,now,seq)]);
+  var entry={seq:seq,revId:rev.revId,path:syncRevPath(seq,cfg.deviceId),deviceId:cfg.deviceId,
+    locationId:cfg.locationId,kind:rev.kind,at:now,changes:rev.changes};
+  h.revs=(h.revs||[]).filter(function(r){return syncNum(r.seq)>syncNum(h.snapshotSeq)}).concat([entry]);
+  if(h.revs.length>SYNC_MAX_REVS){
+    h.compact=true;h.snapshotSeq=seq;h.snapshotPath=syncSnapshotPath(seq,cfg.deviceId);h.revs=[];
+  }
+  return h;
+}
+function syncSnapshotFile(st,hub,cfg,now){
+  var out={format:FMT_SNAPSHOT,version:SYNC_VERSION,hubId:hub.hubId,seq:syncNum(hub.seq),at:now,
+    deviceId:cfg.deviceId,catalog:{},stock:[],sales:{orders:[],lines:[]},requests:[],images:[],tombstones:[]};
+  SYNC_CATALOG_KEYS.forEach(function(key){
+    out.catalog[key]=(st.catalog[key]||[]).map(function(r){
+      var o=JSON.parse(JSON.stringify(r));delete o.dirty;delete o.syncSeq;return o;
+    });
+  });
+  out.stock=st.stock.map(function(r){var o=JSON.parse(JSON.stringify(r));delete o.dirty;return o});
+  out.sales={orders:st.sales.orders.map(function(r){var o=JSON.parse(JSON.stringify(r));delete o.dirty;delete o.syncSeq;return o}),
+    lines:st.sales.lines.map(function(r){var o=JSON.parse(JSON.stringify(r));delete o.dirty;delete o.syncSeq;return o})};
+  out.requests=st.requests.map(function(r){var o=JSON.parse(JSON.stringify(r));delete o.dirty;delete o.syncSeq;return o});
+  out.images=st.images.map(function(r){var o=JSON.parse(JSON.stringify(r));delete o.dirty;return o});
+  out.tombstones=st.tombstones.map(function(r){var o=JSON.parse(JSON.stringify(r));delete o.dirty;return o});
+  return out;
+}
+function syncBlobFiles(rev){
+  var out=[],seen={},imgs=[];
+  (rev.images||[]).forEach(function(i){imgs.push(i)});
+  (rev.ops||[]).forEach(function(op){if(op.op==='image'&&op.row)imgs.push(op.row)});
+  imgs.forEach(function(i){
+    var hash=syncStr(i.hash).toLowerCase();
+    if(!hash||seen[hash])return;
+    seen[hash]=1;
+    var bytes=syncImageBytesByHash(hash);
+    if(bytes)out.push({path:syncPath(syncBlobPath(hash,i.ext||'jpg')),bytes:bytes,keepExisting:true});
+  });
+  return out;
+}
+function syncClearDirty(rev,hub){
+  var db=syncEnsureArrays(S.db);
+  function rowsOf(key){return db[key]||[]}
+  function clear(key,uuid,seq){
+    var r=rowsOf(key).filter(function(x){return syncStr(x.uuid)===syncStr(uuid)})[0];
+    if(r){r.dirty=0;if(r.syncSeq!==undefined)r.syncSeq=seq}
+    return r;
+  }
+  var tableOf={category:'categories',tag:'tags',product:'products',promo:'promos',
+    provider:'providers',material:'materials',materialEntry:'materialEntries',
+    materialEntryLine:'materialEntryLines',productMaterial:'productMaterials',
+    productTag:'productTags'};
+  function clearOps(ops){
+    ops.forEach(function(op){
+      var seq=syncNum(rev.seq),kind=syncStr(op.kind),uuid=syncStr(op.uuid);
+      if(op.op==='set'||op.op==='add'){
+        if(kind==='order'||kind==='line'){
+          var key=kind==='order'?'orders':'lines';
+          var r=clear(key,uuid,seq)||clear(kind==='order'?'orders':'sales',uuid,seq)||
+            clear('sales',uuid,seq)||clear('legacySales',uuid,seq);
+          if(r){r.dirty=0;if(r.syncSeq!==undefined)r.syncSeq=seq}
+          return;
+        }
+        var table=tableOf[kind];
+        if(table)clear(table,uuid,seq);
+        return;
+      }
+      if(op.op==='stock'){
+        var p=rowsOf('products').filter(function(x){return syncStr(x.uuid)===syncStr(op.uuid)})[0];
+        if(p){p.stockSeq=seq;p.stockDirty=0}
+        return;
+      }
+      if(op.op==='request'){
+        var q=op.row&&op.row.uuid?op.row.uuid:uuid;
+        var stored=clear('syncRequests',q,seq);
+        if(stored){stored.dirty=0;stored.seq=seq}
+        return;
+      }
+      if(op.op==='del'||op.op==='rem'){
+        var t=(db.syncTombstones||[]).filter(function(x){return x.kind===kind&&syncStr(x.uuid)===uuid})[0];
+        if(t){t.dirty=0;t.seq=seq}
+        return;
+      }
+      if(op.op==='image'){
+        var row=op.row||{},hash=syncStr(row.hash);
+        var found=(db.syncImages||[]).filter(function(x){return syncStr(x.hash)===hash})[0];
+        if(found){found.dirty=0;found.seq=seq}
+        else db.syncImages.push({hash:hash,ext:syncStr(row.ext||'jpg'),bytes:syncInt(row.bytes,0),
+          at:Date.now(),seq:seq,dirty:0});
+      }
+    });
+  }
+  if(Array.isArray(rev.ops)){
+    clearOps(rev.ops);
+    /* A sub's catalog delete left as a request rather than a delete (see collect). */
+    if(syncStr(rev.kind)==='sub'){
+      var askedBy={};
+      rev.ops.forEach(function(op){
+        if(op.op==='request'&&op.row)askedBy[syncStr(op.row.targetUuid)+'|'+syncStr(op.row.kind)]=1;
+      });
+      (db.syncTombstones||[]).forEach(function(t){
+        if(t.kind==='order'||t.kind==='saleLine'||syncNum(t.seq))return;
+        if(askedBy[syncStr(t.uuid)+'|'+syncStr(t.kind)]){t.dirty=0;t.seq=syncNum(rev.seq)}
+      });
+    }
+    return;
+  }
+  if(rev.catalog)Object.keys(rev.catalog).forEach(function(key){
+    (rev.catalog[key]||[]).forEach(function(row){clear(key,row.uuid,syncNum(rev.seq))});
+  });
+  (rev.stock||[]).forEach(function(row){
+    var p=rowsOf('products').filter(function(x){return syncStr(x.uuid)===syncStr(row.productUuid)})[0];
+    if(p){p.stockSeq=syncNum(rev.seq);p.stockDirty=0}
+  });
+  if(rev.sales){
+    (rev.sales.orders||[]).forEach(function(o){
+      var r=clear('orders',o.uuid,syncNum(rev.seq));
+      if(r){r.dirty=0;r.syncSeq=syncNum(rev.seq)}
+    });
+    (rev.sales.lines||[]).forEach(function(l){
+      var found=clear('sales',l.uuid,syncNum(rev.seq))||clear('saleLines',l.uuid,syncNum(rev.seq))||clear('legacySales',l.uuid,syncNum(rev.seq));
+      if(found){found.dirty=0;found.syncSeq=syncNum(rev.seq)}
+    });
+  }
+  (rev.requests||[]).forEach(function(q){
+    var r=clear('syncRequests',q.uuid,syncNum(rev.seq));
+    if(r){r.dirty=0;r.seq=syncNum(rev.seq)}
+  });
+  (rev.deletes||[]).forEach(function(d){
+    var t=(db.syncTombstones||[]).filter(function(x){return x.kind===d.kind&&syncStr(x.uuid)===syncStr(d.uuid)})[0];
+    if(t){t.dirty=0;t.seq=syncNum(rev.seq)}
+  });
+  (rev.images||[]).forEach(function(i){
+    var r=(db.syncImages||[]).filter(function(x){return syncStr(x.hash)===syncStr(i.hash)}).length;
+    if(!r)db.syncImages.push({hash:syncStr(i.hash),ext:syncStr(i.ext||'jpg'),bytes:syncInt(i.bytes,0),
+      at:Date.now(),seq:syncNum(rev.seq),dirty:0});
+  });
+  /* A sub's catalogue delete left as a request rather than a delete. The tombstone stays here to
+     hide the row, but it stops being dirty so the proposal is not re-sent on every sync. */
+  if(syncStr(rev.kind)==='sub')(db.syncTombstones||[]).forEach(function(t){
+    if(t.kind==='order'||t.kind==='saleLine'||syncNum(t.seq))return;
+    var asked=(rev.requests||[]).some(function(q){return syncStr(q.targetUuid)===syncStr(t.uuid)&&syncStr(q.kind)===syncStr(t.kind)});
+    if(asked){t.dirty=0;t.seq=syncNum(rev.seq)}
+  });
+}
+function syncPushOnce(tr,ctx,full){
+  var cfg=syncCfg(),now=Date.now();
+  return syncReadHub(tr,ctx).then(function(hub){
+    if(!hub){
+      if(cfg.hubId)throw new Error(t('The hub is empty or was removed. Nothing was changed here.'));
+      hub=syncNewHub(cfg,now);
+    }
+    syncAdoptHub(hub);
+    /* A sub's catalog work leaves as requests, not as catalog rows: collect drops the latter. */
+    if(syncSubCatalogRequests())save();
+    var st=syncLocalState();
+    var rev=syncCollectRev({state:st,ctx:{me:syncMe(),appVersion:syncAppVersion()},hub:hub,
+      hubState:SYNC.hubOnly,baseState:SYNC.base,now:now,full:!!full});
+    if(rev&&!cfg.photos){
+      /* v2 carries images as ops; strip those, not a legacy `images` array. */
+      rev.ops=(rev.ops||[]).filter(function(op){return op.op!=='image'});
+      if(rev.changes)rev.changes.images=0;
+      var total=0;
+      Object.keys(rev.changes||{}).forEach(function(k){total+=syncNum(rev.changes[k])});
+      if(!rev.ops.length||!total)rev=null;
+    }
+    if(!rev)return {rev:null,hub:hub,changes:null};
+    var next=syncHubAdvance(hub,rev,cfg,now);
+    var files=[{path:syncPath(syncRevPath(rev.seq,cfg.deviceId)),text:JSON.stringify(rev,null,2)}].concat(syncBlobFiles(rev));
+    if(next.compact){
+      var snap=syncSnapshotFile(st,next,cfg,now);
+      files.push({path:syncPath(next.snapshotPath),text:JSON.stringify(snap,null,2)});
+    }
+    delete next.compact;
+    var hubText=JSON.stringify(next,null,2);
+    return tr.impl.commit(ctx,files,hubText,t('Sync from {name}',{name:cfg.locationName||cfg.deviceId})).then(function(){
+      syncClearDirty(rev,hub);
+      cfg.lastSeq=syncNum(next.seq);cfg.lastSyncAt=now;cfg.hubId=next.hubId;
+      /* The edits just pushed are on the hub now, so the base advances with them; anything
+         still dirty (not collected) stays behind it and is offered again next time. */
+      if(SYNC.baseMerged){SYNC.base=SYNC.baseMerged;syncSaveBase();}
+      S.db.syncLocations=(next.locations||[]).map(function(l){
+        return {locationId:l.locationId,name:l.name,role:l.role,deviceId:syncStr(l.deviceId||''),lastSeenAt:syncNum(l.lastSeenAt),note:syncStr(l.note||'')};
+      });
+      return save().then(function(){return {rev:rev,hub:next,changes:rev.changes}});
+    });
+  });
+}
+function syncProgress(msg){
+  SYNC.progress=msg||'';
+  var el=$('#sync_progress');
+  if(el){el.textContent=SYNC.progress;el.style.display=SYNC.progress?'':'none'}
+}
+/* Pull before push, always. A CAS failure means another device committed while this one was
+   merging; the whole session is re-opened and re-run, so the next rev is built on the new hub
+   seq instead of the stale one. Four attempts, then the local changes stay dirty. */
+function syncRun(mode){
+  mode=mode||'sync';
+  if(SYNC.busy){toast(t('Sync is already running'));return Promise.resolve()}
+  var cfg=syncCfg();
+  if(!cfg.enabled){toast(t('Sync is off. Turn it on first.'));return Promise.resolve()}
+  if(!syncHubConfigured()){toast(t('Choose the hub repository or folder first.'));return Promise.resolve()}
+  SYNC.busy=true;SYNC.error='';SYNC.report=null;SYNC.conflicts=[];
+  syncProgress(t('Connecting…'));
+  var tries=0;
+  function attempt(){
+    var tr=syncTransport();
+    return tr.open().then(function(ctx){
+      syncProgress(t('Reading the hub…'));
+      return syncPullOnce(tr,ctx).then(function(pull){
+        SYNC.report={pull:pull,push:null};
+        SYNC.conflicts=(pull&&pull.conflicts)||[];
+        if(mode==='pull')return pull;
+        syncProgress(t('Sending changes…'));
+        return syncPushOnce(tr,ctx,mode==='full').catch(function(e){
+          if(e&&e.cas&&tries<SYNC_PUSH_TRIES-1){
+            tries++;syncProgress(t('The hub changed; retrying…'));
+            return attempt();
+          }
+          throw e;
+        });
+      });
+    });
+  }
+  return attempt().then(function(){
+    var rep=SYNC.report||{},p=rep.pull||{},q=rep.push||{};
+    var msg=[];
+    if(p.revs)msg.push(t('{n} revisions read',{n:p.revs}));
+    if(p.images)msg.push(t('{n} photos downloaded',{n:p.images}));
+    if(q.changes){
+      var n=0;Object.keys(q.changes).forEach(function(k){n+=syncNum(q.changes[k])});
+      if(n)msg.push(t('{n} changes sent',{n:n}));
+    }
+    if(!msg.length)msg.push(t('Already up to date'));
+    SYNC.lastMessage=msg.join(' · ');
+    syncProgress('');
+    SYNC.busy=false;
+    toast(SYNC.lastMessage);
+    syncRerender();if(S.cfg!=='sync')render();
+  }).catch(function(e){
+    SYNC.busy=false;SYNC.error=(e&&e.message)||String(e);
+    syncProgress('');
+    toast(t('Sync failed: {msg}',{msg:SYNC.error}));
+    syncRerender();
+  });
+}
+/* On first open of an upgraded app, avoid doing anything that needs an identity before the shop
+   is on screen. The prompt only asks; it never syncs on its own. */
+function syncBoot(){
+  return syncLoadCfg().then(function(){
+    var added=syncMigrate(),hashed=syncIndexImages();
+    if(added||hashed)return save();
+  }).then(function(){
+    var cfg=syncCfg();
+    if(!cfg.enabled||!cfg.checkOnOpen||!syncHubConfigured()||SYNC.bootPrompted)return;
+    SYNC.bootPrompted=true;
+    setTimeout(function(){
+      if(!S.db||SYNC.busy)return;
+      if(confirm(t('Sync with the hub now? Nothing is uploaded until you press OK.')))syncRun('sync');
+    },900);
+  }).catch(function(){});
+}
+
+/* ---------- the Sync screen ---------- */
+function syncRerender(){if($('#cfg_body'))syncView($('#cfg_body'))}
+function syncAgo(ms){
+  ms=syncNum(ms);
+  if(!ms)return t('never');
+  var mins=Math.floor((Date.now()-ms)/60000);
+  if(mins<1)return t('just now');
+  if(mins<60)return t('{n} minutes ago',{n:mins});
+  var hours=Math.floor(mins/60);
+  if(hours<24)return t('{n} hours ago',{n:hours});
+  return new Date(ms).toLocaleString(locale());
+}
+function syncTargetName(kind,targetUuid){
+  if(kind==='location'){
+    var loc=(S.db.syncLocations||[]).filter(function(l){return syncStr(l.locationId)===syncStr(targetUuid)})[0];
+    return loc?(loc.name||loc.locationId):syncStr(targetUuid);
+  }
+  var key=SYNC_KIND_NAME[kind]||({product:'products',category:'categories',tag:'tags',promo:'promos',order:'orders'}[kind]);
+  var arr=kind==='order'?(S.db.orders||[]):(S.db[key]||[]);
+  var r=arr.filter(function(x){return syncStr(x.uuid)===syncStr(targetUuid)})[0];
+  if(!r)return syncStr(targetUuid).slice(0,12);
+  return r.name||r.orderId||r.title||syncStr(targetUuid).slice(0,12);
+}
+function syncReadForm(){
+  var c=syncCfg();
+  function val(id){var el=$('#'+id);return el?el.value:null}
+  if($('#sy_on'))c.enabled=$('#sy_on').checked;
+  if($('#sy_repo')!=null)c.repo=String($('#sy_repo').value).trim();
+  if($('#sy_branch')!=null)c.branch=String($('#sy_branch').value).trim()||'main';
+  if($('#sy_prefix')!=null)c.prefix=String($('#sy_prefix').value).trim()||'stock-sync';
+  if($('#sy_token')!=null&&$('#sy_token').value)c.token=String($('#sy_token').value).trim();
+  if($('#sy_role')!=null)c.role=$('#sy_role').value==='sub'?'sub':'main';
+  if($('#sy_loc')!=null)c.locationName=String($('#sy_loc').value).trim()||c.locationName;
+  if($('#sy_dev')!=null)c.deviceName=String($('#sy_dev').value).trim()||c.deviceName;
+  if($('#sy_photos'))c.photos=$('#sy_photos').checked;
+  if($('#sy_open'))c.checkOnOpen=$('#sy_open').checked;
+  return c;
+}
+function syncSaveFromForm(){
+  var c=syncReadForm();
+  if(c.enabled&&c.transport==='github'&&!syncStr(c.repo)){toast(t('Enter the repository as owner/name.'));return false}
+  if(c.enabled&&c.transport==='folder'&&!c.folderName&&!SYNC.dir){toast(t('Choose the sync folder first.'));return false}
+  syncSaveCfg();
+  return true;
+}
+function syncLooksLikeHub(){
+  var cfg=syncCfg();
+  return !!(cfg.hubId||syncNum(cfg.lastSeq));
+}
+function syncView(root){
+  root=root||$('#main');
+  syncEnsureArrays(S.db);
+  var cfg=syncCfg(),role=cfg.role==='sub'?'sub':'main',busy=SYNC.busy?' disabled':'';
+  var dirty=syncDirtyCount(syncLocalState());
+  var gh=cfg.transport!=='folder';
+  var locations=syncLocationRows(),others=locations.filter(function(l){return l.locationId!==cfg.locationId});
+  var requests=(S.db.syncRequests||[]).slice().sort(function(a,b){return syncNum(b.at)-syncNum(a.at)});
+  var totalReq=requests.filter(function(r){return !syncNum(r.resolved)}).length;
+  var pending=[];
+  requests.forEach(function(r){
+    var f=r.fields||{};
+    if(r.kind==='transfer'){
+      if(syncStr(f.to)===syncStr(cfg.locationId)&&!syncNum(r.resolved)&&!syncTransferApplied(r.uuid))pending.push(r);
+    }else if(role==='main'&&!syncNum(r.resolved))pending.push(r);
+  });
+  var report=SYNC.report,pull=report&&report.pull,push=report&&report.push;
+  var status=SYNC.error?'<div class="note" style="border-color:#b33">'+esc(SYNC.error)+'</div>':
+    SYNC.busy?'<p class="mut" id="sync_progress">'+esc(SYNC.progress||t('Working…'))+'</p>':
+    '<p class="mut" id="sync_progress" style="display:none"></p>';
+  var last=cfg.lastSyncAt?t('Last sync: {when}',{when:syncAgo(cfg.lastSyncAt)}):t('This device has never synced.');
+  var summary=SYNC.lastMessage?'<p class="mut">'+esc(SYNC.lastMessage)+'</p>':'';
+  var photoWarning=!cfg.photos?'<p class="mut">'+t('Photos are not synced. Products keep their names and prices, but a photo taken on one device stays there.')+'</p>':'';
+  root.innerHTML='<h2>'+t('Sync')+'</h2>'+
+    '<div class="note"><b>'+t('Private by design.')+'</b> '+t('Sync moves the shop between your own devices through a private GitHub repository or a folder you choose. There is no account, no telemetry and no background job: nothing leaves this computer until you press a button.')+'</div>'+
+    '<div class="row"><span class="g"><b>'+t('Sync is {state}',{state:cfg.enabled?t('on'):t('off')})+'</b><br><span class="mut">'+esc(last)+' · '+esc(t('{n} changes waiting',{n:dirty}))+'</span></span>'+
+      '<label><input type="checkbox" id="sy_on"'+(cfg.enabled?' checked':'')+'> '+t('Enable sync')+'</label></div>'+
+    '<h3>'+t('Where the hub lives')+'</h3>'+
+    '<div class="bar"><button class="'+(!gh?'alt':'on')+'" data-tr="github">GitHub</button><button class="'+(gh?'alt':'on')+'" data-tr="folder">'+t('Folder')+'</button></div>'+
+    (gh?'<div class="two"><div class="fld">'+t('Repository (owner/name)')+'<input id="sy_repo" value="'+esc(cfg.repo)+'" placeholder="jadok/stock-hub"></div>'+
+      '<div class="fld">'+t('Branch')+'<input id="sy_branch" value="'+esc(cfg.branch||'main')+'"></div></div>'+
+      '<div class="two"><div class="fld">'+t('Folder inside the repository')+'<input id="sy_prefix" value="'+esc(cfg.prefix||'stock-sync')+'"></div>'+
+      '<div class="fld">'+t('Access token')+'<input id="sy_token" type="password" autocomplete="off" value="" placeholder="'+esc(cfg.token?t('A token is saved. Leave empty to keep it.'):'github_pat_…')+'"></div></div>'+
+      '<p class="mut">'+t('Use a fine-grained token limited to this one repository with Contents read and write. The token is kept on this computer only, never in a backup and never in the repository.')+'</p>':
+      '<div class="row"><span class="g">'+t('Folder')+': <b>'+esc(cfg.folderName||t('none chosen'))+'</b><br><span class="mut">'+t('The page can only open a folder you pick. On a Windows share, pick it once here; the browser remembers the permission.')+'</span></span><button id="sy_pick">'+t('Choose folder…')+'</button></div>')+
+    '<h3>'+t('This device')+'</h3>'+
+    '<div class="two"><div class="fld">'+t('Role')+'<select id="sy_role"><option value="main"'+(role==='main'?' selected':'')+'>'+t('Main inventory (owns the catalog)')+'</option><option value="sub"'+(role==='sub'?' selected':'')+'>'+t('Sub-inventory (own stock and sales)')+'</option></select></div>'+
+      '<div class="fld">'+t('Location name')+'<input id="sy_loc" value="'+esc(cfg.locationName)+'"></div></div>'+
+    '<div class="fld">'+t('Device name')+'<input id="sy_dev" value="'+esc(cfg.deviceName)+'"></div>'+
+    '<div class="bar"><label><input type="checkbox" id="sy_photos"'+(cfg.photos?' checked':'')+'> '+t('Sync photos')+'</label>'+
+      '<label><input type="checkbox" id="sy_open"'+(cfg.checkOnOpen?' checked':'')+'> '+t('Ask to sync when the app opens')+'</label></div>'+
+    '<div class="bar"><button id="sy_save">'+t('Save settings')+'</button><button class="hi" id="sy_now"'+busy+'>'+t('Sync now')+'</button>'+
+      '<button class="alt" id="sy_pull"'+busy+'>'+t('Pull only')+'</button><button class="alt" id="sy_push"'+busy+'>'+t('Push only')+'</button>'+
+      '<button class="alt" id="sy_full"'+busy+'>'+t('Push everything')+'</button></div>'+
+    status+summary+photoWarning+
+    '<div class="two"><div class="fld">'+t('Hub id')+'<input value="'+esc(cfg.hubId||t('not joined'))+'" readonly></div>'+
+      '<div class="fld">'+t('Last applied revision')+'<input value="'+esc(String(cfg.lastSeq||0))+'" readonly></div></div>'+
+    '<p class="mut">'+t('Device {device} · location {location}',{device:esc(cfg.deviceId),location:esc(cfg.locationId)})+'</p>'+
+    (syncLooksLikeHub()?'<div class="bar"><button class="danger" id="sy_forget">'+t('Disconnect this device')+'</button></div>':'')+
+    syncLocationsHtml(locations,cfg)+
+    syncRequestsHtml(pending,totalReq,role,cfg)+
+    syncConflictsHtml()+
+    syncSendHtml(others)+
+    '<div class="note">'+t('The repository holds the shop data unencrypted. Use a private repository, a token limited to that repository, and rotate the token if it is ever exposed.')+'</div>';
+  root.querySelectorAll('[data-tr]').forEach(function(b){
+    b.onclick=function(){syncReadForm();syncCfg().transport=b.dataset.tr;syncSaveCfg();syncView(root)};
+  });
+  if($('#sy_pick'))$('#sy_pick').onclick=syncPickFolder;
+  $('#sy_save').onclick=function(){if(syncSaveFromForm()){toast(t('Sync settings saved'));syncView(root)}};
+  $('#sy_now').onclick=function(){if(syncSaveFromForm())syncRun('sync')};
+  $('#sy_pull').onclick=function(){if(syncSaveFromForm())syncRun('pull')};
+  $('#sy_push').onclick=function(){if(syncSaveFromForm())syncRun('push')};
+  $('#sy_full').onclick=function(){if(syncSaveFromForm())syncRun('full')};
+  if($('#sy_forget'))$('#sy_forget').onclick=syncForgetHub;
+  root.querySelectorAll('[data-recv]').forEach(function(b){b.onclick=function(){syncReceiveTransfer(b.dataset.recv)}});
+  root.querySelectorAll('[data-apply]').forEach(function(b){b.onclick=function(){syncApplyRequest(b.dataset.apply)}});
+  if($('#sy_send'))$('#sy_send').onclick=syncSendStock;
+}
+function syncLocationRows(){
+  var cfg=syncCfg(),rows=(S.db.syncLocations||[]).slice();
+  if(!rows.some(function(l){return l.locationId===cfg.locationId}))
+    rows.push({locationId:cfg.locationId,name:cfg.locationName,role:cfg.role,lastSeenAt:cfg.lastSyncAt});
+  return rows.sort(function(a,b){return syncStr(a.locationId)<syncStr(b.locationId)?-1:1});
+}
+function syncLocationsHtml(rows,cfg){
+  var stock={};
+  (S.db.locationStock||[]).forEach(function(r){stock[r.locationId]=(stock[r.locationId]||0)+1});
+  return '<h3>'+t('Locations')+'</h3><table style="width:100%;border-collapse:collapse">'+
+    rows.map(function(l){
+      var mine=l.locationId===cfg.locationId;
+      return '<tr style="border-bottom:1px solid var(--line)"><td style="padding:6px 0">'+esc(l.name||l.locationId)+
+        (mine?' <span class="tag">'+t('this device')+'</span>':'')+'</td><td><span class="tag">'+(l.role==='main'?t('main'):t('sub'))+'</span></td>'+
+        '<td class="mut">'+esc(t('{n} products',{n:stock[l.locationId]||0}))+'</td><td class="mut">'+esc(syncAgo(l.lastSeenAt))+'</td></tr>';
+    }).join('')+'</table>';
+}
+function syncRequestsHtml(pending,total,role,cfg){
+  if(!total)return '<h3>'+t('Pending requests')+'</h3><p class="mut">'+t('Nothing is waiting.')+'</p>';
+  var shown=pending;
+  var body=shown.length?shown.map(function(r){
+    var f=r.fields||{};
+    if(r.kind==='transfer'){
+      var to=syncStr(f.to),from=syncStr(f.from),delta=syncInt(f.delta,0);
+      var can=to===syncStr(cfg.locationId)&&!syncNum(r.resolved)&&!syncTransferApplied(r.uuid);
+      return '<div class="row"><span class="g"><b>'+t('Transfer of {n} units',{n:delta})+'</b><br><span class="mut">'+esc(syncTargetName('product',r.targetUuid))+' · '+esc(syncTargetName('location',from)||from)+' → '+esc(to)+'</span></span>'+
+        (can?'<button class="hi" data-recv="'+esc(r.uuid)+'">'+t('Receive')+'</button>':'<span class="tag">'+t('waiting')+'</span>')+'</div>';
+    }
+    var fields=Object.keys(f).filter(function(k){return k!=='deleted'}).map(function(k){return k+': '+JSON.stringify(f[k])}).join(' · ');
+    return '<div class="row"><span class="g"><b>'+esc(t('Change to {name}',{name:syncTargetName(r.kind,r.targetUuid)}))+'</b><br><span class="mut">'+esc(fields)+'</span></span>'+
+      (role==='main'?'<button class="hi" data-apply="'+esc(r.uuid)+'">'+t('Apply')+'</button>':'<span class="tag">'+t('waiting for main')+'</span>')+'</div>';
+  }).join(''):'<p class="mut">'+t('Everything here is resolved.')+'</p>';
+  return '<h3>'+t('Pending requests')+' <span class="mut">'+esc(t('{n} open',{n:total}))+'</span></h3>'+body;
+}
+function syncConflictsHtml(){
+  var list=SYNC.conflicts||[];
+  if(!list.length)return '';
+  return '<h3>'+t('Conflicts found on the last pull')+'</h3>'+list.map(function(c){
+    return '<div class="row"><span class="g">'+esc(c.kind)+' · '+esc(syncTargetName(c.kind,String(c.uuid).split('|')[0]))+'<br><span class="mut">'+
+      esc(t('Kept this device’s unpushed change (revision {local}) over the hub revision {hub}.',{local:c.localSeq,hub:c.hubSeq}))+'</span></span></div>';
+  }).join('');
+}
+function syncSendHtml(others){
+  if(!others.length||!(S.db.products||[]).length)return '';
+  return '<h3>'+t('Send stock to another location')+'</h3>'+
+    '<p class="mut">'+t('The units leave this location now and are added at the destination when that device receives the transfer.')+'</p>'+
+    '<div class="two"><div class="fld">'+t('Product')+'<select id="sy_prod">'+
+      S.db.products.map(function(p){return '<option value="'+esc(p.uuid)+'">'+esc(p.name)+' ('+p.quantity+')</option>'}).join('')+'</select></div>'+
+    '<div class="fld">'+t('Destination')+'<select id="sy_to">'+
+      others.map(function(l){return '<option value="'+esc(l.locationId)+'">'+esc(l.name||l.locationId)+'</option>'}).join('')+'</select></div></div>'+
+    '<div class="two"><div class="fld">'+t('Units')+'<input id="sy_delta" type="number" min="1" step="1" value="1"></div>'+
+    '<div class="fld">'+t('Note')+'<input id="sy_note" placeholder="'+esc(t('e.g. weekend restock'))+'"></div></div>'+
+    '<div class="bar"><button id="sy_send">'+t('Send stock')+'</button></div>';
+}
+function syncPickFolder(){
+  if(!window.showDirectoryPicker){toast(t('This browser cannot open a folder. Use Chrome or Edge, or use GitHub.'));return}
+  window.showDirectoryPicker({mode:'readwrite'}).then(function(h){
+    SYNC.dir=h;
+    var cfg=syncReadForm();
+    cfg.folderName=h.name;cfg.transport='folder';
+    return kv('readwrite',function(s){s.put(h,SYNC_DIR_KEY)});
+  }).then(function(){return syncSaveCfg()}).then(function(){
+    toast(t('Folder selected'));
+    syncRerender();
+  }).catch(function(e){if(e&&e.name!=='AbortError')toast(t('Could not open that folder: {msg}',{msg:e.message||e}))});
+}
+function syncForgetHub(){
+  if(!confirm(t('Disconnect this device from its hub? The inventory stays here; only the sync link is removed.')))return;
+  var cfg=syncCfg();
+  cfg.hubId='';cfg.lastSeq=0;cfg.lastSyncAt=0;
+  SYNC.lastMerge=null;SYNC.report=null;SYNC.conflicts=[];
+  /* The edit base describes that hub; keeping it would make the next hub's first diff lie. */
+  SYNC.base=null;SYNC.baseMerged=null;SYNC.hubOnly=null;
+  syncSaveBase();
+  syncSaveCfg();
+  toast(t('This device is no longer connected to a hub'));
+  syncRerender();
+}
+function syncTransferApplied(uuid){
+  return (S.db.syncApplied||[]).some(function(a){return syncStr(a.uuid)===syncStr(uuid)});
+}
+function syncReceiveTransfer(uuid){
+  var cfg=syncCfg();
+  var req=(S.db.syncRequests||[]).filter(function(r){return syncStr(r.uuid)===syncStr(uuid)})[0];
+  if(!req)return;
+  var f=req.fields||{};
+  if(syncStr(f.to)!==syncStr(cfg.locationId)){toast(t('That transfer is addressed to another location.'));return}
+  if(syncNum(req.resolved)||syncTransferApplied(uuid)){toast(t('That transfer was already received.'));return}
+  var product=(S.db.products||[]).filter(function(p){return syncStr(p.uuid)===syncStr(req.targetUuid)})[0];
+  if(!product){toast(t('That product is not on this device yet. Sync again after the product arrives.'));return}
+  var delta=syncInt(f.delta,0);
+  if(delta<=0){toast(t('That transfer has no units.'));return}
+  product.quantity=Math.max(0,syncInt(product.quantity,0)+delta);
+  product.stockReason='transfer-in:'+uuid;
+  syncTouchStock(product);
+  req.resolved=1;req.dirty=1;req.at=Date.now();
+  S.db.syncApplied=S.db.syncApplied||[];
+  S.db.syncApplied.push({uuid:uuid,at:Date.now()});
+  save();toast(t('{n} units received',{n:delta}));
+  syncRerender();
+}
+function syncApplyRequest(uuid){
+  var req=(S.db.syncRequests||[]).filter(function(r){return syncStr(r.uuid)===syncStr(uuid)})[0];
+  if(!req)return;
+  var map={product:'products',category:'categories',tag:'tags',promo:'promos',provider:'providers',
+    material:'materials',materialEntry:'materialEntries',productMaterial:'productMaterials',
+    productTag:'productTags'};
+  var key=map[req.kind];
+  if(!key){toast(t('This request cannot be applied here.'));return}
+  syncEnsureArrays(S.db);
+  var arr=S.db[key],f=req.fields||{};
+  if(req.kind==='productTag'){
+    /* The link is keyed by the pair it joins, so it is read from the request, not matched by a
+       record uuid. Applying it also lifts a `productTag` tombstone this device may hold. */
+    S.db.syncTombstones=(S.db.syncTombstones||[]).filter(function(x){
+      return !(x.kind==='productTag'&&x.uuid===req.targetUuid)});
+    var pid=syncIdFor(S.db.products,f.productUuid),gid=syncIdFor(S.db.tags,f.tagUuid);
+    if(f.deleted===true){
+      S.db.productTags=(S.db.productTags||[]).filter(function(x){return syncStr(x.uuid)!==syncStr(req.targetUuid)});
+    }else if(pid!=null&&gid!=null){
+      var link=(S.db.productTags||[]).filter(function(x){return syncStr(x.uuid)===syncStr(req.targetUuid)})[0];
+      if(!link){link={productId:pid,tagId:gid,uuid:req.targetUuid};S.db.productTags.push(link)}
+      syncTouch(link);
+    }
+    S.db.syncRequests=S.db.syncRequests.filter(function(r){return r.uuid!==uuid});
+    save();toast(t('Change applied'));syncRerender();return;
+  }
+  var rec=arr.filter(function(x){return syncStr(x.uuid)===syncStr(req.targetUuid)})[0];
+  if(f.deleted===true){
+    if(rec){syncDeleteTombstone(req.kind,rec,'request');S.db[key]=arr.filter(function(x){return x!==rec})}
+    S.db.syncRequests=S.db.syncRequests.filter(function(r){return r.uuid!==uuid});
+    save();toast(t('Change applied'));syncRerender();return;
+  }
+  if(!rec){rec={id:syncNextId(arr),uuid:req.targetUuid};arr.push(rec)}
+  Object.keys(f).forEach(function(k){
+    if(k==='deleted')return;
+    if(k==='categoryUuid'){rec.categoryId=syncIdFor(S.db.categories,f[k]);return}
+    if(k==='imageHash'){rec.imageHash=f[k];var localImg=syncLocalImagePathFor(f[k]);if(localImg)rec.imagePath=localImg;return}
+    if(k==='productUuids'){rec.productIds=(f[k]||[]).map(function(u){return syncIdFor(S.db.products,u)}).filter(function(x){return x!=null});return}
+    if(k==='materialUuid'){rec.materialId=syncIdFor(S.db.materials,f[k]);return}
+    if(k==='providerUuid'){rec.providerId=syncIdFor(S.db.providers,f[k]);return}
+    rec[k]=f[k];
+  });
+  syncTouch(rec);
+  S.db.syncRequests=S.db.syncRequests.filter(function(r){return r.uuid!==uuid});
+  save();toast(t('Change applied'));syncRerender();
+}
+function syncSendStock(){
+  var cfg=syncCfg();
+  var uuid=$('#sy_prod').value,to=$('#sy_to').value,delta=Math.max(0,parseInt($('#sy_delta').value,10)||0);
+  var note=$('#sy_note').value.trim();
+  if(!delta){toast(t('Enter how many units to send.'));return}
+  var product=(S.db.products||[]).filter(function(p){return syncStr(p.uuid)===syncStr(uuid)})[0];
+  if(!product){toast(t('Choose a product.'));return}
+  if(syncInt(product.quantity,0)<delta){toast(t('There are only {n} units here.',{n:product.quantity}));return}
+  if(!to){toast(t('Choose a destination.'));return}
+  syncQueueTransfer(product.uuid,to,delta,note);
+  save();toast(t('Transfer queued. Use Sync now to send it.'));
+  syncRerender();
+}
+/* Queue a move of `delta` units to another location. The sender's own count drops now; the
+   destination applies the units when its device receives the request, so the same units can
+   never be counted twice (docs/SYNC.md §6.14). */
+function syncQueueTransfer(productUuid,to,delta,note){
+  var cfg=syncCfg(),id=syncRandomUuid();
+  delta=syncInt(delta,0);
+  if(delta<=0)return null;
+  var product=(S.db.products||[]).filter(function(p){return syncStr(p.uuid)===syncStr(productUuid)})[0];
+  if(!product)return null;
+  S.db.syncRequests=S.db.syncRequests||[];
+  S.db.syncRequests.push({uuid:id,kind:'transfer',targetUuid:product.uuid,
+    fields:{delta:delta,to:to,from:cfg.locationId,note:note||''},note:note||'',at:Date.now(),seq:0,dirty:1,resolved:0,
+    deviceId:cfg.deviceId,locationId:cfg.locationId});
+  product.quantity=Math.max(0,syncInt(product.quantity,0)-delta);
+  product.stockReason='transfer-out:'+id;
+  syncTouchStock(product);
+  return id;
+}
+/* Per-location totals for the inventory view: a main inventory shows what the whole shop has,
+   while its own number stays the one it owns. */
+function syncTotalFor(product){
+  if(!product||!product.uuid)return syncInt(product&&product.quantity,0);
+  var n=syncInt(product.quantity,0);
+  (S.db.locationStock||[]).forEach(function(r){
+    if(syncStr(r.productUuid)===syncStr(product.uuid))n+=syncInt(r.quantity,0);
+  });
+  return n;
+}
+
 initLogo();
 initCurrency();
 initLanguage();
@@ -4378,7 +6821,7 @@ showBusy(t('Loading inventory…'));
 resetStoredState().then(function(){return load()}).then(function(st){
   if(st&&st.db){S.db=st.db;S.imgs=st.imgs||{};applyThemeFromSettings()}
   else setState(JSON.parse(JSON.stringify(SEED)));
-  (S.db.products||[]).forEach(flags);render();hideBusy();
+  (S.db.products||[]).forEach(flags);render();hideBusy();syncBoot();
 });
 </script>
 </body>

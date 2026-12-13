@@ -1,0 +1,335 @@
+{
+  "name": "merge-snapshot-compaction",
+  "note": "After 200 revs the hub folds history into a snapshot. Replay starts at the snapshot and must skip every rev whose seq is at or below snapshotSeq — the stale rev 100 below still sits in hub.revs and would restore a three-year-old price if read naively. The replay floor is max(lastAppliedSeq, snapshotSeq).",
+  "ctx": {
+    "me": {
+      "deviceId": "dev-aaaa00000001",
+      "locationId": "loc-main0001",
+      "role": "main"
+    },
+    "lastAppliedSeq": 115,
+    "nowMs": 1794000900000
+  },
+  "hub": {
+    "format": "crummystock.hub",
+    "version": 1,
+    "hubId": "hub-11223344",
+    "seq": 138,
+    "head": "r000138-dev-aaaa00000001",
+    "snapshotSeq": 120,
+    "snapshotPath": "snapshots/r000120-dev-aaaa00000001.json",
+    "catalogOwner": "dev-aaaa00000001",
+    "mainLocation": "loc-main0001",
+    "locations": [
+      {
+        "locationId": "loc-main0001",
+        "name": "Main shop",
+        "role": "main"
+      },
+      {
+        "locationId": "loc-north001",
+        "name": "North stall",
+        "role": "sub"
+      }
+    ],
+    "devices": [
+      {
+        "deviceId": "dev-aaaa00000001",
+        "locationId": "loc-main0001"
+      }
+    ],
+    "revs": [
+      {
+        "seq": 100,
+        "deviceId": "dev-zzzz00000009",
+        "kind": "main",
+        "at": 1790000000000
+      },
+      {
+        "seq": 121,
+        "deviceId": "dev-bbbb00000002",
+        "kind": "sub",
+        "at": 1794000001000
+      },
+      {
+        "seq": 138,
+        "deviceId": "dev-aaaa00000001",
+        "kind": "main",
+        "at": 1794000002000
+      }
+    ]
+  },
+  "snapshot": {
+    "format": "crummystock.snapshot",
+    "version": 1,
+    "hubId": "hub-11223344",
+    "seq": 120,
+    "at": 1794000000000,
+    "deviceId": "dev-aaaa00000001",
+    "catalog": {
+      "categories": [
+        {
+          "uuid": "cat-0001",
+          "name": "Drinks",
+          "at": 1794000000000,
+          "seq": 118
+        }
+      ],
+      "products": [
+        {
+          "uuid": "p-0001",
+          "name": "Coffee",
+          "barcode": "B1",
+          "priceCents": 100,
+          "categoryUuid": "cat-0001",
+          "at": 1794000000000,
+          "seq": 118
+        },
+        {
+          "uuid": "p-0002",
+          "name": "Mate",
+          "barcode": "B2",
+          "priceCents": 200,
+          "categoryUuid": "cat-0001",
+          "at": 1794000000000,
+          "seq": 119
+        }
+      ]
+    },
+    "stock": [
+      {
+        "productUuid": "p-0001",
+        "locationId": "loc-main0001",
+        "quantity": 9,
+        "at": 1794000000000,
+        "seq": 118,
+        "reason": "manual"
+      }
+    ],
+    "sales": {
+      "orders": [
+        {
+          "uuid": "o-0110",
+          "orderId": "ORD-old",
+          "locationId": "loc-main0001",
+          "soldAt": 1793000000000,
+          "paymentMethod": "CASH",
+          "itemCount": 1,
+          "totalCents": 100,
+          "at": 1793000000000,
+          "seq": 110
+        }
+      ],
+      "lines": [
+        {
+          "uuid": "l-0110",
+          "orderUuid": "o-0110",
+          "productUuid": "p-0001",
+          "productName": "Coffee",
+          "barcode": "B1",
+          "quantity": 1,
+          "unitPriceCents": 100,
+          "soldAt": 1793000000000,
+          "at": 1793000000000,
+          "seq": 110
+        }
+      ]
+    },
+    "requests": [],
+    "images": [],
+    "tombstones": []
+  },
+  "revs": [
+    {
+      "format": "crummystock.rev",
+      "version": 1,
+      "revId": "r000100-dev-zzzz00000009",
+      "seq": 100,
+      "prevSeq": 99,
+      "at": 1790000000000,
+      "deviceId": "dev-zzzz00000009",
+      "locationId": "loc-main0001",
+      "kind": "main",
+      "full": false,
+      "catalog": {
+        "products": [
+          {
+            "uuid": "p-0001",
+            "name": "Coffee",
+            "barcode": "B1",
+            "priceCents": 999,
+            "at": 1790000000000
+          }
+        ]
+      }
+    },
+    {
+      "format": "crummystock.rev",
+      "version": 1,
+      "revId": "r000121-dev-bbbb00000002",
+      "seq": 121,
+      "prevSeq": 120,
+      "at": 1794000001000,
+      "deviceId": "dev-bbbb00000002",
+      "locationId": "loc-north001",
+      "kind": "sub",
+      "full": false,
+      "stock": [
+        {
+          "productUuid": "p-0001",
+          "locationId": "loc-north001",
+          "quantity": 2,
+          "at": 1794000001000,
+          "reason": "sale"
+        }
+      ]
+    },
+    {
+      "format": "crummystock.rev",
+      "version": 1,
+      "revId": "r000138-dev-aaaa00000001",
+      "seq": 138,
+      "prevSeq": 137,
+      "at": 1794000002000,
+      "deviceId": "dev-aaaa00000001",
+      "locationId": "loc-main0001",
+      "kind": "main",
+      "full": false,
+      "catalog": {
+        "products": [
+          {
+            "uuid": "p-0001",
+            "name": "Coffee",
+            "barcode": "B1",
+            "priceCents": 250,
+            "categoryUuid": "cat-0001",
+            "at": 1794000002000
+          }
+        ]
+      },
+      "stock": [
+        {
+          "productUuid": "p-0001",
+          "locationId": "loc-main0001",
+          "quantity": 8,
+          "at": 1794000002000,
+          "reason": "sale"
+        }
+      ]
+    }
+  ],
+  "local": null,
+  "expect": {
+    "lastAppliedSeq": 138,
+    "conflicts": [],
+    "state": {
+      "catalog": {
+        "categories": [
+          {
+            "uuid": "cat-0001",
+            "name": "Drinks",
+            "at": 1794000000000,
+            "seq": 118,
+            "dirty": 0
+          }
+        ],
+        "productMaterials": [],
+        "productTags": [],
+        "promos": [],
+        "providers": [],
+        "materials": [],
+        "materialEntries": [],
+        "materialEntryLines": [],
+        "tags": [],
+        "products": [
+          {
+            "uuid": "p-0001",
+            "name": "Coffee",
+            "barcode": "B1",
+            "priceCents": 250,
+            "categoryUuid": "cat-0001",
+            "at": 1794000002000,
+            "seq": 138,
+            "dirty": 0
+          },
+          {
+            "uuid": "p-0002",
+            "name": "Mate",
+            "barcode": "B2",
+            "priceCents": 200,
+            "categoryUuid": "cat-0001",
+            "at": 1794000000000,
+            "seq": 119,
+            "dirty": 0
+          }
+        ]
+      },
+      "stock": [
+        {
+          "productUuid": "p-0001",
+          "locationId": "loc-main0001",
+          "quantity": 8,
+          "at": 1794000002000,
+          "seq": 138,
+          "reason": "sale",
+          "dirty": 0
+        },
+        {
+          "productUuid": "p-0001",
+          "locationId": "loc-north001",
+          "quantity": 2,
+          "at": 1794000001000,
+          "seq": 121,
+          "reason": "sale",
+          "dirty": 0
+        }
+      ],
+      "sales": {
+        "orders": [
+          {
+            "uuid": "o-0110",
+            "orderId": "ORD-old",
+            "locationId": "loc-main0001",
+            "soldAt": 1793000000000,
+            "paymentMethod": "CASH",
+            "itemCount": 1,
+            "totalCents": 100,
+            "at": 1793000000000,
+            "seq": 110,
+            "dirty": 0
+          }
+        ],
+        "lines": [
+          {
+            "uuid": "l-0110",
+            "orderUuid": "o-0110",
+            "productUuid": "p-0001",
+            "productName": "Coffee",
+            "barcode": "B1",
+            "quantity": 1,
+            "unitPriceCents": 100,
+            "soldAt": 1793000000000,
+            "at": 1793000000000,
+            "seq": 110,
+            "dirty": 0
+          }
+        ]
+      },
+      "requests": [],
+      "images": [],
+      "tombstones": []
+    },
+    "myStock": [
+      {
+        "productUuid": "p-0001",
+        "locationId": "loc-main0001",
+        "quantity": 8,
+        "at": 1794000002000,
+        "seq": 138,
+        "reason": "sale",
+        "dirty": 0
+      }
+    ],
+    "assert": "p-0001 ends at 250, not 999: rev 100 was skipped as already folded, and the snapshot's 100/9-unit row was replaced by rev 138. Records the snapshot carried and no rev touched keep their original seq (118/119/110)."
+  }
+}
