@@ -164,6 +164,18 @@ The hub format, merge rules, and transport details are in
 - Backups use the Crummy Stock mobile `.zip` format and include the sync fields used by
   the current mobile app.
 
+## Privacy and security
+
+- No account, analytics, telemetry, or third-party scripts.
+- Data stays in this browser unless you export it, transfer it to the phone, or enable
+  multi-device sync.
+- The sync token is stored in IndexedDB, excluded from backups, and never written to the
+  repository.
+- The hub is storage you choose and control. Its data is not encrypted by the app: use a
+  private GitHub repository or a folder with restricted access.
+- Sync never runs in the background; it only starts from a button or the optional launch
+  prompt, and the prompt asks before uploading.
+
 ## Project structure
 
 | Path | Purpose |
