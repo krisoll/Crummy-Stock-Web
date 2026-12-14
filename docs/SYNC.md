@@ -157,7 +157,9 @@ Rules:
   `snapshotPath`. If `revs.length > 200` after a push, the pusher writes a new snapshot and
   truncates.
 * `catalogOwner` is the device currently allowed to publish `catalog`. It is the main
-  location's device. Reassigning it is a user action on both sides, never automatic.
+  location's device. A device whose location is not `mainLocation` is a sub, even if its
+  local role still says main; the hub's main location is authoritative. Reassigning the
+  hub's main location is a user action on both sides, never automatic.
 * `locations` and `devices` are append/update-only registries. Deleting a location from the
   hub is not offered in v1 (a location that stops syncing simply goes stale; `lastSeenAt`
   makes that visible).
@@ -471,7 +473,7 @@ sync(mode):
   if hub missing:
       if configured as main and hub is empty  -> bootstrap(hub.json + my full rev), done
       else                                    -> error NO_HUB
-  if hub.catalogOwner == me or my role == main: I may publish catalog
+  if hub.mainLocation == my location: I may publish catalog; a joining device is a sub
   apply(hub, revs I have not seen)           # this is the pull; it happens even in "push-only" mode
   changes = collectDirty()                   # §7.1
   if changes empty: report "nothing to push"; do not consume a seq
@@ -480,8 +482,9 @@ sync(mode):
   if revs.length > 200: files += snapshot     # compaction by whoever pushed
   hub' = hub with seq/revs/locations/devices updated
   commit atomically(files + hub.json, CAS on hub's token)
-      on CAS conflict: re-read hub, rebuild rev against the new seq, retry (max 4)
-      after 4: leave local changes dirty, report CONFLICT, never lose data
+      on CAS conflict: re-read hub, rebuild rev against the new seq, retry with
+      exponential backoff (max 6 attempts)
+      after 6: leave local changes dirty, report CONFLICT, never lose data
 ```
 
 Two hard rules:

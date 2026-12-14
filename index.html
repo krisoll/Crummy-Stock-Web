@@ -2919,6 +2919,8 @@ var I18N={es:{
 'The first device to sync must be the main inventory. Set this device to main, sync once, then add the others.':'El primer dispositivo en sincronizar debe ser el inventario principal. Pon este dispositivo como principal, sincroniza una vez y después agrega los demás.',
 'The hub changed while pushing.':'El hub cambió mientras se enviaba.',
 'The hub changed; retrying…':'El hub cambió; reintentando…',
+'GitHub refused the push: {msg}':'GitHub rechazó el envío: {msg}',
+'Use an unprotected private repository and a branch that allows direct pushes.':'Usa un repositorio privado sin protección de rama y una rama que permita envíos directos.',
 'The hub file is not valid JSON.':'El archivo del hub no es JSON válido.',
 'The hub identity changed. Check that you opened the right repository or folder.':'La identidad del hub cambió. Verifica que abriste el repositorio o la carpeta correctos.',
 'The hub is damaged: a revision has no kind.':'El hub está dañado: una revisión no tiene tipo.',
@@ -4528,7 +4530,7 @@ function initLogo(){
    Extracted and run in Node by sync-vectors/harness.mjs — keep it free of app globals. */
 var SYNC_VERSION=2;
 var FMT_HUB='crummystock.hub',FMT_REV='crummystock.rev',FMT_SNAPSHOT='crummystock.snapshot';
-var SYNC_TOMBSTONE_AGE=400*86400000,SYNC_MAX_REVS=200,SYNC_PUSH_TRIES=4,SYNC_LOCK_AGE=60000;
+var SYNC_TOMBSTONE_AGE=400*86400000,SYNC_MAX_REVS=200,SYNC_PUSH_TRIES=6,SYNC_LOCK_AGE=60000;
 /* The ten collections a main rev can publish, each with the delete-kind name it answers to. */
 var SYNC_CATALOG=[
   {key:'categories',kind:'category'},
@@ -5860,13 +5862,15 @@ function ghRequest(url,opts){
     }
     return r.text().then(function(txt){
       var msg='';try{msg=JSON.parse(txt).message||''}catch(e){}
+      var cas=r.status===409||(r.status===422&&(!msg||/(fast[- ]?forward|reference update|ref update|already exists)/i.test(msg)));
       var err=new Error(r.status===401?t('The token was rejected. Check it in GitHub and try again.'):
         r.status===403?t('GitHub refused access (403). The token needs Contents read and write on this repo.'):
         r.status===404?t('Repository or file not found (404): {msg}',{msg:msg||url}):
-        r.status===409||r.status===422?t('The hub changed while pushing.'):
-        'HTTP '+r.status+(msg?' Â· '+msg:''));
+        cas?t('The hub changed while pushing.'):
+        r.status===422?t('GitHub refused the push: {msg}',{msg:msg||('HTTP '+r.status)})+' '+t('Use an unprotected private repository and a branch that allows direct pushes.'):
+        'HTTP '+r.status+(msg?' - '+msg:''));
       err.status=r.status;
-      err.cas=(r.status===409||r.status===422);
+      err.cas=cas;
       throw err;
     });
   });
@@ -6109,9 +6113,15 @@ function syncCheckHub(h){
 }
 function syncAdoptHub(h){
   if(!h)return;
-  var cfg=syncCfg();
-  cfg.hubId=syncStr(h.hubId);
-  if(h.mainLocation&&syncStr(h.mainLocation)===syncStr(cfg.locationId))cfg.role='main';
+  var cfg=syncCfg(),changed=false;
+  if(h.hubId&&cfg.hubId!==syncStr(h.hubId)){cfg.hubId=syncStr(h.hubId);changed=true}
+  if(h.mainLocation){
+    /* The hub's main location is authoritative. A device joining an existing hub is a branch
+       even if its local role still says main; otherwise two devices both publish the catalog. */
+    var role=syncStr(h.mainLocation)===syncStr(cfg.locationId)?'main':'sub';
+    if(cfg.role!==role){cfg.role=role;changed=true}
+  }
+  if(changed)syncSaveCfg();
 }
 function syncReadHub(tr,ctx){
   var path=syncPath('hub.json');
@@ -6460,7 +6470,10 @@ function syncRun(mode){
         return syncPushOnce(tr,ctx,mode==='full').catch(function(e){
           if(e&&e.cas&&tries<SYNC_PUSH_TRIES-1){
             tries++;syncProgress(t('The hub changed; retrying…'));
-            return attempt();
+            /* Back off so a slow initial upload on the other device can finish. Immediate
+               retries all land inside the same commit window and exhaust the budget. */
+            var wait=Math.min(8000,500*Math.pow(2,tries-1))+Math.floor(Math.random()*300);
+            return new Promise(function(resolve){setTimeout(resolve,wait)}).then(attempt);
           }
           throw e;
         });

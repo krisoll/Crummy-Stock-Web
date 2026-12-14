@@ -130,7 +130,14 @@ Open **⚙ Config → Sync** and choose a hub:
   File System Access API; browsers without it can still use GitHub.
 
 Set the first device to **Main inventory**. On each other device, choose
-**Sub-inventory** and give it its own location name.
+**Sub-inventory** and give it its own location name. The first device to sync must be the
+main inventory; when another device connects to an existing hub, the hub's main location is
+authoritative and the device is treated as a Sub even if its saved role still says Main.
+
+If a sync reports **“The hub changed while pushing”**, it is retrying because another device
+committed first. Wait for the other sync to finish and press **Sync now** again. A persistent
+failure usually means the hub branch is protected or requires pull requests/signed commits:
+use an unprotected private repository and branch for the hub.
 
 - The main inventory owns products, prices, categories, promos, and photos.
 - A branch owns its stock and sales; its catalogue edits arrive at main as **requests**
