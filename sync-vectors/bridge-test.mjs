@@ -463,6 +463,44 @@ async function main() {
   check('imported base stays 7 after normal syncs', product(IA, hubProductUuid).quantity === 7 && product(IF, hubProductUuid).quantity === 7,
     { ia: product(IA, hubProductUuid), f: product(IF, hubProductUuid) });
 
+  /* ---- GitHub revision reads can finish out of order; prevSeq validation must follow seq order ---- */
+  const orderHub = makeHub();
+  const OA = makeDevice('OA');
+  const OB = makeDevice('OB');
+  const OC = makeDevice('OC');
+  orderHub.attach(OA); orderHub.attach(OB);
+  newShop(OA, { role: 'main', locationName: 'Main', deviceName: 'OA' }, {
+    products: [{ id: 1, name: 'Cola', barcode: 'C1', priceCents: 150, quantity: 10, categoryId: null }],
+  });
+  const oaCola = OA.S.db.products[0].uuid;
+  await OA.syncRun('sync');
+  newShop(OB, { role: 'sub', locationName: 'Branch', deviceName: 'OB' }, {});
+  await OB.syncRun('sync');
+  adjust(OB, oaCola, -1, 'sale');
+  await OB.syncRun('sync');
+  adjust(OA, oaCola, -1, 'sale');
+  await OA.syncRun('sync');
+  const orderHubBefore = JSON.parse(orderHub.files.get('stock-sync/hub.json'));
+  check('out-of-order fixture has at least three revisions', orderHubBefore.seq >= 3, orderHubBefore.seq);
+  orderHub.attach(OC);
+  const ocBaseTransport = OC.syncTransport;
+  OC.syncTransport = () => {
+    const tr = ocBaseTransport();
+    const origImpl = tr.impl;
+    tr.impl = Object.assign({}, origImpl, {
+      readText(p, c) {
+        const m = /\/revs\/r(\d+)/.exec(p);
+        const delay = m ? Math.max(0, 60 - 10 * Number(m[1])) : 0; // lower seq resolves later
+        return new Promise((resolve, reject) => setTimeout(() => origImpl.readText(p, c).then(resolve, reject), delay));
+      },
+    });
+    return tr;
+  };
+  newShop(OC, { role: 'sub', locationName: 'Till', deviceName: 'OC' }, {});
+  await OC.syncRun('sync');
+  check('out-of-order revision reads do not report a missing revision', !OC.SYNC.error && product(OC, oaCola) && product(OC, oaCola).quantity === 8,
+    { error: OC.SYNC.error, products: OC.S.db.products });
+
   /* ---- reload: config loads after the first render, so syncBoot refreshes Inventory ---- */
   const R = makeDevice('R');
   R.S.db = emptyDb();

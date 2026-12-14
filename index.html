@@ -6682,15 +6682,19 @@ function syncPullOnce(tr,ctx){
       var floor2=Math.max(floor,snap?syncNum(snap.seq):0);
       var entries=(hub.revs||[]).filter(function(r){return syncNum(r.seq)>floor2})
         .sort(function(a,b){return syncNum(a.seq)-syncNum(b.seq)});
-      var prev=snap?syncNum(snap.seq):floor2,jobs=[];
+      var jobs=[];
       entries.forEach(function(entry){
         var rel=entry.path||syncRevPath(syncNum(entry.seq),entry.deviceId);
         jobs.push(tr.impl.readText(syncPath(rel),ctx).then(function(txt){
           var rev;try{rev=JSON.parse(txt)}catch(e){throw new Error(t('A sync revision is not valid JSON.'))}
-          syncCheckRev(rev,entry,prev);prev=syncNum(rev.seq);return rev;
+          return {rev:rev,entry:entry};
         }));
       });
-      return Promise.all(jobs).then(function(revs){
+      return Promise.all(jobs).then(function(items){
+        /* Reads can finish out of order over GitHub; validate the prevSeq chain in sequence order. */
+        var prev=snap?syncNum(snap.seq):floor2,revs=items.map(function(item){
+          syncCheckRev(item.rev,item.entry,prev);prev=syncNum(item.rev.seq);return item.rev;
+        });
         var mergeCtx={me:syncMe(),lastAppliedSeq:floor,nowMs:now,appVersion:syncAppVersion()};
         var localState=syncLocalState();
         /* The replay base. A hub snapshot is authoritative when this device is behind compaction;
@@ -7049,6 +7053,9 @@ function syncRun(mode){
             return new Promise(function(resolve){setTimeout(resolve,wait)}).then(attempt);
           }
           throw e;
+        }).then(function(push){
+          if(SYNC.report)SYNC.report.push=push;
+          return push;
         });
       });
     });
