@@ -2839,7 +2839,6 @@ var I18N={es:{
 'Access token':'Token de acceso',
 'Already up to date':'Ya está al día',
 'Apply':'Aplicar',
-'Ask to sync when the app opens':'Preguntar si sincronizar al abrir la app',
 'Branch':'Rama',
 'Change applied':'Cambio aplicado',
 'Change to {name}':'Cambio en {name}',
@@ -2935,7 +2934,6 @@ var I18N={es:{
 'Sync now':'Sincronizar ahora',
 'Sync photos':'Sincronizar fotos',
 'Sync settings saved':'Ajustes de sincronización guardados',
-'Sync with the hub now? Nothing is uploaded until you press OK.':'¿Sincronizar con el hub ahora? No se sube nada hasta que presiones Aceptar.',
 'That folder or repository is not a Crummy Stock hub.':'Esa carpeta o repositorio no es un hub de Crummy Stock.',
 'That product is not on this device yet. Sync again after the product arrives.':'Ese producto aún no está en este dispositivo. Sincroniza otra vez cuando llegue el producto.',
 'That transfer has no units.':'Esa transferencia no tiene unidades.',
@@ -5310,11 +5308,11 @@ function syncAssignIds(db,now,uuidFn){
    shop's records, and they must not ride along inside a backup zip to a phone. The token has
    its own record, matching the `stock-sync-auth` key named in docs/SYNC.md Â§10. */
 var SYNC_CFG_KEY='sync-cfg',SYNC_AUTH_KEY='stock-sync-auth',SYNC_DIR_KEY='stock-sync-dir',SYNC_BASE_KEY='sync-base',SYNC_BASE='https://api.github.com';
-var SYNC={cfg:null,dir:null,busy:false,progress:'',error:'',report:null,lastMerge:null,log:[],bootPrompted:false,hubOnly:null,base:null,baseMerged:null,poolJoin:null,migratedPoolId:null};
+var SYNC={cfg:null,dir:null,busy:false,progress:'',error:'',report:null,lastMerge:null,log:[],hubOnly:null,base:null,baseMerged:null,poolJoin:null,migratedPoolId:null};
 function syncDefaultCfg(){
   return {enabled:false,transport:'github',repo:'',branch:'main',prefix:'stock-sync',token:'',
     folderName:'',deviceId:'',locationId:'',hubId:'',role:'main',locationName:'',deviceName:'',
-    stockPoolId:'',photos:true,checkOnOpen:true,lastSeq:0,lastSyncAt:0};
+    stockPoolId:'',photos:true,lastSeq:0,lastSyncAt:0};
 }
 function syncCfg(){if(!SYNC.cfg)SYNC.cfg=syncDefaultCfg();return SYNC.cfg}
 function syncSaveCfg(){
@@ -6874,19 +6872,11 @@ function syncRun(mode){
   });
 }
 /* On first open of an upgraded app, avoid doing anything that needs an identity before the shop
-   is on screen. The prompt only asks; it never syncs on its own. */
+   is on screen. Sync is manual: nothing runs here and the Inventory screen carries the button. */
 function syncBoot(){
   return syncLoadCfg().then(function(){
     var added=syncMigrate(),hashed=syncIndexImages();
     if(added||hashed)return save();
-  }).then(function(){
-    var cfg=syncCfg();
-    if(!cfg.enabled||!cfg.checkOnOpen||!syncHubConfigured()||SYNC.bootPrompted)return;
-    SYNC.bootPrompted=true;
-    setTimeout(function(){
-      if(!S.db||SYNC.busy)return;
-      if(confirm(t('Sync with the hub now? Nothing is uploaded until you press OK.')))syncRun('sync');
-    },900);
   }).catch(function(){});
 }
 
@@ -6925,7 +6915,6 @@ function syncReadForm(){
   if($('#sy_loc')!=null)c.locationName=String($('#sy_loc').value).trim()||c.locationName;
   if($('#sy_dev')!=null)c.deviceName=String($('#sy_dev').value).trim()||c.deviceName;
   if($('#sy_photos'))c.photos=$('#sy_photos').checked;
-  if($('#sy_open'))c.checkOnOpen=$('#sy_open').checked;
   return c;
 }
 function syncSaveFromForm(){
@@ -6986,14 +6975,14 @@ function syncStatusChipHtml(s,id){
 function syncStatusChip(cfg,dirty,id){
   return syncStatusChipHtml(syncStatusState(cfg,dirty),id);
 }
-/* The inventory shortcut only appears when a sync can actually help: a local change waiting, an
-   old success, a previous failure, or a hub this device has never contacted. Off/setup states
-   deliberately get no button because pressing it would only report that sync is not configured. */
+/* Inventory carries the manual sync button whenever a hub is configured. Off/setup states keep
+   only the status chip, which opens the Sync panel without trying to upload. */
 function syncStatusAction(s){
   var cfg=syncCfg();
   if(!cfg.enabled||!syncHubConfigured())return '';
-  if(['pending','stale','error','never'].indexOf(s.health)<0)return '';
-  return '<button class="hi" id="inv_sync_now">'+t('Sync now')+'</button>';
+  var busy=s.health==='busy';
+  return '<button class="hi" id="inv_sync_now"'+(busy?' disabled':'')+'>'+
+    t(busy?'Syncing':'Sync now')+'</button>';
 }
 function syncView(root){
   root=root||$('#main');
@@ -7051,8 +7040,7 @@ function syncView(root){
     '<div class="two"><div class="fld">'+t('Role')+'<select id="sy_role"><option value="main"'+(role==='main'?' selected':'')+'>'+t('Main device (owns the catalog)')+'</option><option value="sub"'+(role==='sub'?' selected':'')+'>'+t('Branch device (shared stock)')+'</option></select></div>'+
       '<div class="fld">'+t('Location name')+'<input id="sy_loc" value="'+esc(cfg.locationName)+'"></div></div>'+
     '<div class="fld">'+t('Device name')+'<input id="sy_dev" value="'+esc(cfg.deviceName)+'"></div>'+
-    '<div class="bar"><label><input type="checkbox" id="sy_photos"'+(cfg.photos?' checked':'')+'> '+t('Sync photos')+'</label>'+
-      '<label><input type="checkbox" id="sy_open"'+(cfg.checkOnOpen?' checked':'')+'> '+t('Ask to sync when the app opens')+'</label></div>'+
+    '<div class="bar"><label><input type="checkbox" id="sy_photos"'+(cfg.photos?' checked':'')+'> '+t('Sync photos')+'</label></div>'+
     '<div class="bar"><button id="sy_save">'+t('Save settings')+'</button><button class="hi" id="sy_now"'+busy+'>'+t('Sync now')+'</button>'+
       '<button class="alt" id="sy_pull"'+busy+'>'+t('Pull only')+'</button><button class="alt" id="sy_push"'+busy+'>'+t('Push only')+'</button>'+
       '<button class="alt" id="sy_full"'+busy+'>'+t('Push everything')+'</button></div>'+

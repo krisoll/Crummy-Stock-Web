@@ -160,8 +160,8 @@ use an unprotected private repository and branch for the hub.
 - A branch shares the stock pool; its catalogue edits arrive at Main as **requests**
   to apply.
 - The Sync panel lists the hub's devices and the shared-stock status.
-- **Nothing is uploaded until you press Sync now.** The launch prompt asks first and
-  never syncs on its own.
+- **Nothing is uploaded until you press Sync now.** The Inventory screen carries the button;
+  sync never runs on its own.
 - **Sync photos** can be turned off.
 - The GitHub token is kept in this browser's IndexedDB, never in `localStorage`, never
   in a backup, and never in the repository.

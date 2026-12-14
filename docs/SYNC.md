@@ -581,9 +581,9 @@ blob uploads, and photos simply stay where they are (still transferable by backu
   every price, sale and photo. Use a **private** repo, a fine-grained single-repo token, and
   rotation. Say so in the UI.
 * HTTPS only. Sync never sends anything to a host other than the configured API base.
-* Nothing runs in the background: sync is a button, plus a "check when the app opens" prompt
-  that only *asks*. This keeps the app's local-first promise: no account, no telemetry, and no
-  silent write to the shop's records.
+* Nothing runs in the background: sync is an explicit **Sync now** button on the Inventory screen.
+  This keeps the app's local-first promise: no account, no telemetry, and no silent write to the
+  shop's records.
 * A rev from an unknown device is applied only after the user has joined that hub
   deliberately; `hubId` mismatch is a hard stop.
 
