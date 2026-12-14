@@ -2911,6 +2911,9 @@ var I18N={es:{
 'Private by design.':'Privado por diseño.',
 'Pull only':'Solo descargar',
 'Push everything':'Enviar todo',
+'Push local stock as hub base':'Subir stock local como base del hub',
+'Only the Main device can set the hub stock base.':'Solo el dispositivo principal puede fijar la base del stock del hub.',
+'Replace the shared hub stock with this browser\'s current quantities? Every synced device will receive these counts.':'¿Reemplazar el stock compartido del hub con las cantidades actuales de este navegador? Todos los dispositivos sincronizados recibirán estos conteos.',
 'Push only':'Solo enviar',
 'Reading the hub…':'Leyendo el hub…',
 'Receive':'Recibir',
@@ -5683,13 +5686,17 @@ function syncOrderByCode(code){
    application per uuid, stocktakes refused when anything later changed the same product. */
 function syncStocktakeStale(event,all){
   if(syncStr(event.kind)!=='stocktake')return false;
+  var ownSeq=syncNum(event.seq);
   return all.some(function(other){
-    return syncStr(other.uuid)!==syncStr(event.uuid) &&
-      syncStr(other.productUuid)===syncStr(event.productUuid) &&
-      !syncNum(other.conflicted) &&
-      syncStr(other.reason)!=='opening' && syncStr(other.reason)!=='migration' &&
-      (syncNum(other.seq)>syncNum(event.baseSeq) ||
-       (syncNum(other.seq)===0 && syncNum(other.at)>syncNum(event.baseAt)));
+    if(syncStr(other.uuid)===syncStr(event.uuid) ||
+       syncStr(other.productUuid)!==syncStr(event.productUuid) ||
+       syncNum(other.conflicted) ||
+       syncStr(other.reason)==='opening' || syncStr(other.reason)==='migration')return false;
+    var otherSeq=syncNum(other.seq);
+    if(otherSeq===0)return syncNum(other.at)>syncNum(event.baseAt);
+    /* Only a revision between the stocktake's base and its own position was concurrent.
+       Events pushed after the stocktake are ledger movements that apply on top of it. */
+    return (ownSeq===0||otherSeq<ownSeq) && otherSeq>syncNum(event.baseSeq);
   });
 }
 function syncStockLedger(events){
@@ -6833,9 +6840,14 @@ function syncRun(mode){
   var cfg=syncCfg();
   if(!cfg.enabled){toast(t('Sync is off. Turn it on first.'));return Promise.resolve()}
   if(!syncHubConfigured()){toast(t('Choose the hub repository or folder first.'));return Promise.resolve()}
+  if(mode==='base'){
+    if(!syncIsMain()){toast(t('Only the Main device can set the hub stock base.'));return Promise.resolve()}
+    if(!confirm(t('Replace the shared hub stock with this browser\'s current quantities? Every synced device will receive these counts.')))return Promise.resolve();
+  }
   SYNC.busy=true;SYNC.error='';SYNC.report=null;SYNC.conflicts=[];
   syncProgress(t('Connecting…'));
   var tries=0;
+  var baseTargets=mode==='base'?syncBaseTargets():null;
   function attempt(){
     var tr=syncTransport();
     return tr.open().then(function(ctx){
@@ -6844,6 +6856,7 @@ function syncRun(mode){
         SYNC.report={pull:pull,push:null};
         SYNC.conflicts=(pull&&pull.conflicts)||[];
         if(mode==='pull')return pull;
+        if(mode==='base')syncApplyBaseCorrections(baseTargets);
         syncProgress(t('Sending changes…'));
         return syncPushOnce(tr,ctx,mode==='full').catch(function(e){
           if(e&&e.cas&&tries<SYNC_PUSH_TRIES-1){
@@ -6886,6 +6899,38 @@ function syncRun(mode){
     toast(t('Sync failed: {msg}',{msg:SYNC.error}));
     syncRerender();
   });
+}
+function syncBaseTargets(){
+  var out={};
+  (S.db&&S.db.products||[]).forEach(function(p){
+    var id=syncStr(p.uuid);
+    if(id)out[id]=syncInt(p.quantity,0);
+  });
+  return out;
+}
+/* Makes the hub's shared quantities equal to the current local product counts. It records one
+   ordinary delta per product that differs, so every already-synced device applies it through the
+   same ledger and no old history needs to be deleted from the hub. */
+function syncApplyBaseCorrections(targets){
+  if(!targets)return 0;
+  var db=syncEnsureArrays(S.db);
+  syncEnsureOpeningEvents();
+  var changed=0;
+  (db.products||[]).forEach(function(p){
+    var id=syncStr(p.uuid);
+    if(!id||!Object.prototype.hasOwnProperty.call(targets,id))return;
+    var want=syncInt(targets[id],0),delta=want-syncInt(p.quantity,0);
+    if(!delta)return;
+    /* Set the cached count first: syncRecordStock derives a missing opening balance from the
+       difference between the post-move quantity and this delta. */
+    p.quantity=want;
+    syncRecordStock(p,delta,'hub-base','','delta');
+    p.stockReason='hub-base';
+    syncTouchStock(p);
+    if(typeof flags==='function')flags(p);
+    changed++;
+  });
+  return changed;
 }
 /* On first open of an upgraded app, avoid doing anything that needs an identity before the shop
    is on screen. Sync is manual: nothing runs here and the Inventory screen carries the button. */
@@ -7065,7 +7110,8 @@ function syncView(root){
     '<div class="bar"><label><input type="checkbox" id="sy_photos"'+(cfg.photos?' checked':'')+'> '+t('Sync photos')+'</label></div>'+
     '<div class="bar"><button id="sy_save">'+t('Save settings')+'</button><button class="hi" id="sy_now"'+busy+'>'+t('Sync now')+'</button>'+
       '<button class="alt" id="sy_pull"'+busy+'>'+t('Pull only')+'</button><button class="alt" id="sy_push"'+busy+'>'+t('Push only')+'</button>'+
-      '<button class="alt" id="sy_full"'+busy+'>'+t('Push everything')+'</button></div>'+
+      '<button class="alt" id="sy_full"'+busy+'>'+t('Push everything')+'</button>'+
+      (role==='main'?'<button class="alt" id="sy_base"'+busy+'>'+t('Push local stock as hub base')+'</button>':'')+'</div>'+
     status+summary+photoWarning+
     '<div class="two"><div class="fld">'+t('Hub id')+'<input value="'+esc(cfg.hubId||t('not joined'))+'" readonly></div>'+
       '<div class="fld">'+t('Last applied revision')+'<input value="'+esc(String(cfg.lastSeq||0))+'" readonly></div></div>'+
@@ -7087,6 +7133,7 @@ function syncView(root){
   $('#sy_pull').onclick=function(){if(syncSaveFromForm())syncRun('pull')};
   $('#sy_push').onclick=function(){if(syncSaveFromForm())syncRun('push')};
   $('#sy_full').onclick=function(){if(syncSaveFromForm())syncRun('full')};
+  if($('#sy_base'))$('#sy_base').onclick=function(){if(syncSaveFromForm())syncRun('base')};
   if($('#sy_forget'))$('#sy_forget').onclick=syncForgetHub;
   root.querySelectorAll('[data-recv]').forEach(function(b){b.onclick=function(){syncReceiveTransfer(b.dataset.recv)}});
   root.querySelectorAll('[data-apply]').forEach(function(b){b.onclick=function(){syncApplyRequest(b.dataset.apply)}});

@@ -351,6 +351,21 @@ async function main() {
     check('fresh device does not loop ' + i, Y.SYNC.poolJoin === null && product(Y, oldProduct).quantity === 10, { join: Y.SYNC.poolJoin, p: product(Y, oldProduct) });
   }
 
+  /* ---- Main can publish this browser's current quantities as the hub stock base ---- */
+  product(A, cola).quantity = 21; // local web count differs from the hub's current 7
+  await A.syncRun('base');
+  check('base push replaces hub stock with local count', product(A, cola).quantity === 21, product(A, cola));
+  check('base push records a hub-base delta', events(A).some(e => e.reason === 'hub-base'), events(A));
+  await B.syncRun('sync');
+  await C.syncRun('sync');
+  check('other devices converge to the local base', product(B, cola).quantity === 21 && product(C, cola).quantity === 21,
+    { b: product(B, cola), c: product(C, cola) });
+  await A.syncRun('base');
+  check('base push is idempotent', product(A, cola).quantity === 21, product(A, cola));
+  await B.syncRun('base');
+  check('a branch cannot overwrite the hub base', product(B, cola).quantity === 21 && product(A, cola).quantity === 21,
+    { a: product(A, cola), b: product(B, cola) });
+
   /* ---- reload: config loads after the first render, so syncBoot refreshes Inventory ---- */
   const R = makeDevice('R');
   R.S.db = emptyDb();
