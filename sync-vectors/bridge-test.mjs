@@ -310,6 +310,19 @@ async function main() {
       { m: product(M, legacyProduct), n: product(N, legacyProduct) });
   }
 
+  /* ---- reload: config loads after the first render, so syncBoot refreshes Inventory ---- */
+  const R = makeDevice('R');
+  R.S.db = emptyDb();
+  R.S.imgs = {};
+  R.S.tab = 'inv';
+  Object.assign(R.syncCfg(), { enabled: true, repo: 'me/hub' });
+  await R.syncSaveCfg();
+  let invRefresh = 0;
+  R.inv = () => { invRefresh++; };
+  await R.syncBoot();
+  check('syncBoot keeps loaded sync settings', R.syncCfg().enabled === true && R.syncCfg().repo === 'me/hub', R.syncCfg());
+  check('syncBoot refreshes Inventory after config load', invRefresh === 1, invRefresh);
+
   console.log('PASS ' + good.length);
   for (const g of good) console.log('  ok  ' + g);
   if (bad.length) { console.log('FAIL ' + bad.length); for (const b of bad) console.log('  BAD ' + b); process.exit(1) }

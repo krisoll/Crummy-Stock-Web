@@ -6891,6 +6891,12 @@ function syncBoot(){
   return syncLoadCfg().then(function(){
     var added=syncMigrate(),hashed=syncIndexImages();
     if(added||hashed)return save();
+  }).then(function(){
+    if(!S.db)return;
+    /* Settings load asynchronously after the first render. Refresh the visible screen once so
+       Inventory does not keep showing "Sync off" from the default config on every reload. */
+    if(S.tab==='inv'&&$('#main'))inv();
+    else if(S.tab==='config'&&S.cfg==='sync'&&$('#cfg_body'))syncView($('#cfg_body'));
   }).catch(function(){});
 }
 
