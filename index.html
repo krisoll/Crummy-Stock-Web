@@ -2960,6 +2960,9 @@ var I18N={es:{
 'The page can only open a folder you pick. On a Windows share, pick it once here; the browser remembers the permission.':'La página solo puede abrir una carpeta que elijas. En un recurso compartido de Windows, elígela una vez aquí; el navegador recuerda el permiso.',
 'The repository holds the shop data unencrypted. Use a private repository, a token limited to that repository, and rotate the token if it is ever exposed.':'El repositorio guarda los datos de la tienda sin cifrar. Usa un repositorio privado, un token limitado a ese repositorio y cámbialo si alguna vez queda expuesto.',
 'The token was rejected. Check it in GitHub and try again.':'El token fue rechazado. Revísalo en GitHub e inténtalo de nuevo.',
+'GitHub is rate limiting uploads. Waiting {s}s…':'GitHub está limitando las subidas. Esperando {s} s.',
+'GitHub is rate limiting uploads. Wait a minute and try again.':'GitHub está limitando las subidas. Espera un minuto e intántalo de nuevo.',
+'Uploading files. {done}/{total}':'Subiendo archivos… {done}/{total}',
 'The units leave this location now and are added at the destination when that device receives the transfer.':'Las unidades salen de esta ubicación ahora y se suman en el destino cuando ese dispositivo reciba la transferencia.',
 'There are only {n} units here.':'Aquí solo hay {n} unidades.',
 'This browser cannot open a folder. Use Chrome or Edge, or sync with a GitHub repository instead.':'Este navegador no puede abrir una carpeta. Usa Chrome o Edge, o sincroniza con un repositorio de GitHub.',
@@ -6216,6 +6219,18 @@ function syncRepoParts(repo){
   return {owner:m[1],name:m[2]};
 }
 function ghUrl(parts,rest){return SYNC_BASE+'/repos/'+parts.owner+'/'+parts.name+rest}
+var GH_CONTENT_STAMPS=[];
+/* GitHub limits content-generating requests (blob uploads, tree/commit/ref writes) to 80 per
+   minute and dislikes concurrent bursts. Pace mutating calls below that budget and retry when
+   GitHub still answers with a secondary-rate-limit response. */
+function ghPaceContent(){
+  var now=Date.now();
+  GH_CONTENT_STAMPS=GH_CONTENT_STAMPS.filter(function(t){return now-t<61000});
+  if(GH_CONTENT_STAMPS.length<70){GH_CONTENT_STAMPS.push(now);return Promise.resolve()}
+  var wait=Math.max(1000,GH_CONTENT_STAMPS[0]+61000-now);
+  syncProgress(t('GitHub is rate limiting uploads. Waiting {s}s…',{s:Math.ceil(wait/1000)}));
+  return new Promise(function(resolve){setTimeout(resolve,wait)}).then(ghPaceContent);
+}
 function ghRequest(url,opts){
   opts=opts||{};
   var cfg=syncCfg(),headers={'Accept':opts.raw?'application/vnd.github.raw+json':'application/vnd.github+json',
@@ -6223,7 +6238,8 @@ function ghRequest(url,opts){
   if(cfg.token)headers.Authorization='Bearer '+cfg.token;
   var init={method:opts.method||'GET',headers:headers};
   if(opts.body!==undefined){headers['Content-Type']='application/json';init.body=JSON.stringify(opts.body)}
-  return fetch(url,init).then(function(r){
+  var mutating=init.method!=='GET'&&init.method!=='HEAD';
+  return (mutating?ghPaceContent():Promise.resolve()).then(function(){return fetch(url,init)}).then(function(r){
     if(r.ok){
       if(opts.raw)return r.arrayBuffer();
       if(r.status===204)return null;
@@ -6231,9 +6247,20 @@ function ghRequest(url,opts){
     }
     return r.text().then(function(txt){
       var msg='';try{msg=JSON.parse(txt).message||''}catch(e){}
+      var retryAfter=Number(r.headers&&r.headers.get?r.headers.get('retry-after'):0)||0;
+      var rateLimited=(r.status===403||r.status===429)&&
+        (/rate limit|secondary rate|abuse/i.test(msg)||retryAfter>0);
+      if(rateLimited&&(opts._rateRetry||0)<4){
+        var waitMs=Math.max(5000,retryAfter?retryAfter*1000:61000);
+        syncProgress(t('GitHub is rate limiting uploads. Waiting {s}s…',{s:Math.ceil(waitMs/1000)}));
+        return new Promise(function(resolve){setTimeout(resolve,waitMs)}).then(function(){
+          return ghRequest(url,Object.assign({},opts,{_rateRetry:(opts._rateRetry||0)+1}));
+        });
+      }
       var emptyRepo=r.status===409&&/empty/i.test(msg);
       var cas=!emptyRepo&&(r.status===409||(r.status===422&&(!msg||/(fast[- ]?forward|reference update|ref update|already exists)/i.test(msg))));
-      var err=new Error(r.status===401?t('The token was rejected. Check it in GitHub and try again.'):
+      var err=new Error(rateLimited?t('GitHub is rate limiting uploads. Wait a minute and try again.'):
+        r.status===401?t('The token was rejected. Check it in GitHub and try again.'):
         r.status===403?t('GitHub refused access (403). The token needs Contents read and write on this repo.'):
         r.status===404?t('Repository or file not found (404): {msg}',{msg:msg||url}):
         cas?t('The hub changed while pushing.'):
@@ -6333,12 +6360,19 @@ var GhTransport={
     });
   },
   putBlobs:function(ctx,files){
-    var self=this;
-    return Promise.all(files.map(function(f){
+    var self=this,items=[],index=0;
+    function one(){
+      if(index>=files.length)return Promise.resolve(items);
+      var f=files[index++];
       var bytes=f.bytes?f.bytes:new TextEncoder().encode(f.text||'');
+      if(files.length>10)syncProgress(t('Uploading files… {done}/{total}',{done:index,total:files.length}));
       return ghRequest(ghUrl(ctx.parts,'/git/blobs'),{method:'POST',body:{content:syncBytesToB64(bytes),encoding:'base64'}})
-        .then(function(b){return {path:f.path,mode:'100644',type:'blob',sha:b.sha}});
-    }));
+        .then(function(b){
+          items.push({path:f.path,mode:'100644',type:'blob',sha:b.sha});
+          return one();
+        });
+    }
+    return one();
   }
 };
 
