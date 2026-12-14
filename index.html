@@ -4513,6 +4513,7 @@ function importBackupBlob(blob,sourceName){
       return Promise.all(jobs).then(function(){
         setState({backup:db,images:imgs});
         syncMigrate();
+        syncResetReplayForImport();
         syncIndexImages();
         return save().then(function(){return db});
       });
@@ -5371,6 +5372,17 @@ function syncStateAt(state,floor){
   var out=syncCloneState(state);
   out.seq=syncNum(floor);
   return out;
+}
+/* Importing replaces this browser's shop rows, so the cached hub replay base and lastSeq describe
+   a different local state. Forget them and replay the hub from its snapshot/revs on the next sync. */
+function syncResetReplayForImport(){
+  SYNC.base=null;SYNC.baseMerged=null;SYNC.hubOnly=null;SYNC.lastMerge=null;
+  SYNC.conflicts=[];SYNC.report=null;
+  if(SYNC.cfg&&(syncStr(SYNC.cfg.hubId)||syncNum(SYNC.cfg.lastSeq))){
+    SYNC.cfg.lastSeq=0;
+    syncSaveCfg();
+  }
+  syncSaveBase();
 }
 function syncSaveBase(){
   return kv('readwrite',function(s){s.put(SYNC.base,SYNC_BASE_KEY)}).catch(function(){});
@@ -6945,6 +6957,16 @@ function syncPushOnce(tr,ctx,full){
       /* The edits just pushed are on the hub now, so the base advances with them; anything
          still dirty (not collected) stays behind it and is offered again next time. */
       if(SYNC.baseMerged){SYNC.base=SYNC.baseMerged;syncSaveBase();}
+      else if(isNewHub){
+        /* A bootstrap push never ran a pull, so there is no baseMerged yet. Record the hub state
+           produced by the full revision; without it the next pull after replacing local data
+           cannot rebuild the hub and would treat the hub as empty. */
+        var bootBase=syncMerge({
+          hub:next,ctx:{me:syncMe(),lastAppliedSeq:0,nowMs:now,appVersion:syncAppVersion()},
+          snapshot:syncEmptyState(),revs:[rev],local:null
+        }).state;
+        SYNC.base=syncBaseOf(bootBase);syncSaveBase();
+      }
       S.db.syncLocations=(next.locations||[]).map(function(l){
         return {locationId:l.locationId,name:l.name,role:l.role,deviceId:syncStr(l.deviceId||''),lastSeenAt:syncNum(l.lastSeenAt),note:syncStr(l.note||'')};
       });
@@ -7027,29 +7049,39 @@ function syncRun(mode){
   });
 }
 function syncBaseTargets(){
-  var out={};
+  var byUuid={},byBarcode={},byName={};
   (S.db&&S.db.products||[]).forEach(function(p){
-    var id=syncStr(p.uuid);
-    if(id)out[id]=syncInt(p.quantity,0);
+    var qty=syncInt(p.quantity,0),id=syncStr(p.uuid),code=syncStr(p.barcode),name=syncStr(p.name).trim().toLowerCase();
+    if(id)byUuid[id]=qty;
+    if(code&&!Object.prototype.hasOwnProperty.call(byBarcode,code))byBarcode[code]=qty;
+    if(name&&!Object.prototype.hasOwnProperty.call(byName,name))byName[name]=qty;
   });
-  return out;
+  return {byUuid:byUuid,byBarcode:byBarcode,byName:byName};
+}
+function syncBaseTargetFor(targets,p){
+  var id=syncStr(p.uuid),code=syncStr(p.barcode),name=syncStr(p.name).trim().toLowerCase();
+  if(id&&Object.prototype.hasOwnProperty.call(targets.byUuid,id))return targets.byUuid[id];
+  if(code&&Object.prototype.hasOwnProperty.call(targets.byBarcode,code))return targets.byBarcode[code];
+  if(name&&Object.prototype.hasOwnProperty.call(targets.byName,name))return targets.byName[name];
+  return null;
 }
 /* Makes the hub's shared quantities equal to the current local product counts. It records one
    ordinary delta per product that differs, so every already-synced device applies it through the
-   same ledger and no old history needs to be deleted from the hub. */
+   same ledger and no old history needs to be deleted from the hub. A backup imported onto a
+   synced device has fresh local uuids, so targets are matched by uuid, barcode, then name. */
 function syncApplyBaseCorrections(targets){
   if(!targets)return 0;
   var db=syncEnsureArrays(S.db);
   syncEnsureOpeningEvents();
   var changed=0;
   (db.products||[]).forEach(function(p){
-    var id=syncStr(p.uuid);
-    if(!id||!Object.prototype.hasOwnProperty.call(targets,id))return;
-    var want=syncInt(targets[id],0),delta=want-syncInt(p.quantity,0);
+    var want=syncBaseTargetFor(targets,p);
+    if(want==null)return;
+    var delta=syncInt(want,0)-syncInt(p.quantity,0);
     if(!delta)return;
     /* Set the cached count first: syncRecordStock derives a missing opening balance from the
        difference between the post-move quantity and this delta. */
-    p.quantity=want;
+    p.quantity=syncInt(want,0);
     syncRecordStock(p,delta,'hub-base','','delta');
     p.stockReason='hub-base';
     syncTouchStock(p);

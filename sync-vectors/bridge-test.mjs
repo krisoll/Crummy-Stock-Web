@@ -429,6 +429,40 @@ async function main() {
   const dzWater = DZ.S.db.products.filter(p => p.barcode === 'W1');
   check('hub duplicate barcodes collapse to one product', dzWater.length === 1 && dzWater[0].quantity === 10, DZ.S.db.products);
 
+  /* ---- an imported old backup (fresh local uuids, opening events) pushed as hub base ---- */
+  const impHub = makeHub();
+  const IA = makeDevice('IA');
+  const IF = makeDevice('IF');
+  impHub.attach(IA); impHub.attach(IF);
+  newShop(IA, { role: 'main', locationName: 'Main', deviceName: 'IA' }, {
+    products: [{ id: 1, name: 'Cola', barcode: 'C1', priceCents: 150, quantity: 10, categoryId: null }],
+  });
+  await IA.syncRun('sync');
+  const hubProductUuid = IA.S.db.products[0].uuid;
+  check('bootstrap push records the hub replay base', !!(IA.SYNC.base && (IA.SYNC.base.catalog.products || []).some(p => p.uuid === hubProductUuid)), IA.SYNC.base && IA.SYNC.base.catalog);
+  /* Import replaces the browser data with an old phone backup: no uuids, no stock events. */
+  IA.S.db = emptyDb();
+  IA.S.db.products = [{ id: 1, name: 'Cola', barcode: 'C1', priceCents: 150, quantity: 7, categoryId: null }];
+  IA.S.imgs = {};
+  IA.syncEnsureIdentity();
+  IA.syncMigrate();
+  IA.syncResetReplayForImport();
+  check('import resets the hub replay floor', IA.syncCfg().lastSeq === 0 && IA.SYNC.base === null, { lastSeq: IA.syncCfg().lastSeq, base: IA.SYNC.base });
+  check('imported backup starts with fresh local uuid and opening event', IA.S.db.products[0].uuid !== hubProductUuid && events(IA).length === 1 && events(IA)[0].delta === 7,
+    { p: IA.S.db.products[0], ev: events(IA) });
+  await IA.syncRun('base');
+  const iaCola = IA.S.db.products.filter(p => p.barcode === 'C1');
+  check('base push from imported backup does not sum with hub stock', iaCola.length === 1 && iaCola[0].uuid === hubProductUuid && iaCola[0].quantity === 7,
+    { products: IA.S.db.products, ev: events(IA) });
+  newShop(IF, { role: 'sub', locationName: 'Fresh', deviceName: 'IF' }, {});
+  await IF.syncRun('sync');
+  check('other devices receive the imported backup base', product(IF, hubProductUuid) && product(IF, hubProductUuid).quantity === 7,
+    IF.S.db.products);
+  await IA.syncRun('sync');
+  await IF.syncRun('sync');
+  check('imported base stays 7 after normal syncs', product(IA, hubProductUuid).quantity === 7 && product(IF, hubProductUuid).quantity === 7,
+    { ia: product(IA, hubProductUuid), f: product(IF, hubProductUuid) });
+
   /* ---- reload: config loads after the first render, so syncBoot refreshes Inventory ---- */
   const R = makeDevice('R');
   R.S.db = emptyDb();
