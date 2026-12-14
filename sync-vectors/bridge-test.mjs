@@ -463,6 +463,108 @@ async function main() {
   check('imported base stays 7 after normal syncs', product(IA, hubProductUuid).quantity === 7 && product(IF, hubProductUuid).quantity === 7,
     { ia: product(IA, hubProductUuid), f: product(IF, hubProductUuid) });
 
+  /* ---- Main cleans duplicated promos, orders, lines and phantom rows once through tombstones ---- */
+  const cleanHub = makeHub();
+  const CM = makeDevice('CM');
+  const CF = makeDevice('CF');
+  cleanHub.attach(CM); cleanHub.attach(CF);
+  const catA = '77777777-7777-4777-8777-777777777777';
+  const catBlank = '77777777-7777-4777-8777-777777777778';
+  const pOne0 = '88888888-8888-4888-8888-888888888881';
+  const pDup = '88888888-8888-4888-8888-888888888882';
+  const pBlank = '88888888-8888-4888-8888-888888888883';
+  const pmOne = '99999999-9999-4999-8999-999999999991';
+  const pmDup = '99999999-9999-4999-8999-999999999992';
+  const oOne = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1';
+  const oDup = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2';
+  const lOne = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb1';
+  const lDup = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb2';
+  const lExtra = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb3';
+  const stEv = 'cccccccc-cccc-4ccc-8ccc-ccccccccccc1';
+  const catFields = { name: 'Drinks' };
+  const productFields = uuid => ({ name: 'Cola', barcode: 'C1', priceCents: 100, categoryUuid: catA, imageHash: '' });
+  const promoFields = { name: 'Two for one', kind: 'CATEGORY', categoryUuid: catA, productUuids: [], thresholdQuantity: 1,
+    discountType: 'FIXED', discountFixedCents: 100, discountPercentBasisPoints: 0, enabled: 1, startsAt: null, endsAt: null };
+  const orderFields = { orderId: 'ORD-1', soldAt: 10, soldAtIso: '', paymentMethod: 'CASH', itemCount: 1,
+    itemsSubtotalCents: 100, promoDiscountCents: 0, promoName: '', taxRateBasisPoints: 0, taxCents: 0,
+    cardFeeRateBasisPoints: 0, cardFeeFixedCents: 0, cardFeeCents: 0, totalCents: 100, note: '', locationId: 'loc-11111111' };
+  const lineFields = orderUuid => ({ productName: 'Cola', barcode: 'C1', quantity: 1, unitPriceCents: 100, totalCents: 100,
+    soldAt: 10, soldAtIso: '', orderUuid, productUuid: pOne0 });
+  const cleanRev = (seq, ops) => ({ format: 'crummystock.rev', version: 2, revId: `r00000${seq}-dev-aaaaaaaaaaaa`, seq, prevSeq: seq - 1,
+    at: seq, deviceId: 'dev-aaaaaaaaaaaa', locationId: 'loc-11111111', kind: 'main', appVersion: 'old', ops });
+  const cleanRev1 = cleanRev(1, [
+    { op: 'set', kind: 'category', uuid: catA, at: 1, fields: catFields },
+    { op: 'set', kind: 'product', uuid: pOne0, at: 1, fields: productFields(pOne0) },
+    { op: 'set', kind: 'promo', uuid: pmOne, at: 1, fields: promoFields },
+    { op: 'add', kind: 'order', uuid: oOne, at: 1, fields: orderFields },
+    { op: 'add', kind: 'line', uuid: lOne, at: 1, fields: lineFields(oOne) },
+    { op: 'add', kind: 'stockEvent', uuid: stEv, at: 1, fields: { productUuid: pOne0, poolId: 'pool-dup-test', delta: 5,
+      reason: 'opening', kind: 'delta', baseSeq: 0, baseAt: 0, deviceId: 'dev-aaaaaaaaaaaa', sourceUuid: '', at: 1, conflicted: 0 } },
+  ]);
+  const cleanRev2 = cleanRev(2, [
+    { op: 'set', kind: 'category', uuid: catBlank, at: 2, fields: {} },
+    { op: 'set', kind: 'product', uuid: pDup, at: 2, fields: productFields(pDup) },
+    { op: 'set', kind: 'product', uuid: pBlank, at: 2, fields: { categoryUuid: catA } },
+    { op: 'set', kind: 'promo', uuid: pmDup, at: 2, fields: promoFields },
+    { op: 'add', kind: 'order', uuid: oDup, at: 2, fields: orderFields },
+    { op: 'add', kind: 'line', uuid: lDup, at: 2, fields: lineFields(oDup) },
+    { op: 'add', kind: 'line', uuid: lExtra, at: 2, fields: lineFields(oOne) },
+  ]);
+  cleanHub.files.set('stock-sync/revs/r000001-dev-aaaaaaaaaaaa.json', JSON.stringify(cleanRev1));
+  cleanHub.files.set('stock-sync/revs/r000002-dev-aaaaaaaaaaaa.json', JSON.stringify(cleanRev2));
+  cleanHub.files.set('stock-sync/hub.json', JSON.stringify({
+    format: 'crummystock.hub', version: 3, hubId: 'hub-dup-test', createdAt: 1, updatedAt: 2, updatedBy: 'dev-aaaaaaaaaaaa',
+    seq: 2, head: 'r000002-dev-aaaaaaaaaaaa', snapshotSeq: 0, snapshotPath: '', catalogOwner: 'dev-aaaaaaaaaaaa', mainLocation: 'loc-11111111',
+    stockPoolId: 'pool-dup-test', locations: [], devices: [],
+    revs: [
+      { seq: 1, revId: 'r000001-dev-aaaaaaaaaaaa', path: 'revs/r000001-dev-aaaaaaaaaaaa.json', deviceId: 'dev-aaaaaaaaaaaa', locationId: 'loc-11111111', kind: 'main', at: 1 },
+      { seq: 2, revId: 'r000002-dev-aaaaaaaaaaaa', path: 'revs/r000002-dev-aaaaaaaaaaaa.json', deviceId: 'dev-aaaaaaaaaaaa', locationId: 'loc-11111111', kind: 'main', at: 2 },
+    ],
+  }));
+  newShop(CM, { role: 'main', locationId: 'loc-11111111', deviceId: 'dev-aaaaaaaaaaaa', hubId: 'hub-dup-test',
+    stockPoolId: 'pool-dup-test', joinedPoolId: 'pool-dup-test', skipStockSeed: true, locationName: 'Main', deviceName: 'CM' }, {});
+  await CM.syncRun('sync');
+  check('Main cleanup sync succeeds', !CM.SYNC.error, CM.SYNC.error);
+  check('Main cleanup leaves one category, product, promo, order and line',
+    CM.S.db.categories.length === 1 && CM.S.db.products.length === 1 && CM.S.db.promos.length === 1 &&
+    CM.S.db.orders.length === 1 && CM.S.db.sales.length === 1,
+    { cats: CM.S.db.categories, products: CM.S.db.products, promos: CM.S.db.promos, orders: CM.S.db.orders, sales: CM.S.db.sales });
+  check('Main cleanup keeps the real product quantity', product(CM, pOne0).quantity === 5, product(CM, pOne0));
+  const cleanHubAfter = JSON.parse(cleanHub.files.get('stock-sync/hub.json'));
+  const cleanRev3 = JSON.parse(cleanHub.files.get('stock-sync/revs/r000003-dev-aaaaaaaaaaaa.json'));
+  const delKinds = {};
+  (cleanRev3.ops || []).filter(o => o.op === 'del').forEach(o => { delKinds[o.kind] = (delKinds[o.kind] || 0) + 1; });
+  check('cleanup rev tombstones duplicates and phantom rows',
+    cleanHubAfter.seq === 3 && delKinds.category === 1 && delKinds.product === 1 && delKinds.promo === 1 &&
+    delKinds.order === 1 && delKinds.saleLine === 1, { seq: cleanHubAfter.seq, delKinds });
+  newShop(CF, { role: 'sub', locationName: 'Fresh', deviceName: 'CF' }, {});
+  await CF.syncRun('pull');
+  check('other devices converge on the cleaned catalog and history',
+    CF.S.db.categories.length === 1 && CF.S.db.products.length === 1 && CF.S.db.promos.length === 1 &&
+    CF.S.db.orders.length === 1 && CF.S.db.sales.length === 1 && product(CF, pOne0).quantity === 5,
+    { cats: CF.S.db.categories, products: CF.S.db.products, promos: CF.S.db.promos, orders: CF.S.db.orders, sales: CF.S.db.sales });
+  /* Re-importing the same legacy data mints fresh local ids; sync must collapse them back instead of re-adding. */
+  CM.S.db = emptyDb();
+  CM.S.db.categories = [{ id: 1, name: 'Drinks' }];
+  CM.S.db.products = [{ id: 1, name: 'Cola', barcode: 'C1', priceCents: 100, quantity: 5, categoryId: 1 }];
+  CM.S.db.promos = [{ id: 1, name: 'Two for one', kind: 'CATEGORY', categoryId: 1, productIds: '[]', thresholdQuantity: 1,
+    discountType: 'FIXED', discountPercentBasisPoints: 0, discountFixedCents: 100, enabled: true, startsAt: null, endsAt: null }];
+  CM.S.db.orders = [{ orderId: 'ORD-1', soldAt: 10, paymentMethod: 'CASH', itemCount: 1, itemsSubtotalCents: 100,
+    promoDiscountCents: 0, promoName: '', taxRateBasisPoints: 0, taxCents: 0, cardFeeRateBasisPoints: 0,
+    cardFeeFixedCents: 0, cardFeeCents: 0, totalCents: 100, note: '',
+    lines: [{ productId: 1, productName: 'Cola', barcode: 'C1', quantity: 1, unitPriceCents: 100, totalCents: 100,
+      soldAt: 10, soldAtIso: '', orderId: 'ORD-1' }] }];
+  CM.S.db.sales = CM.S.db.orders[0].lines.map((l, i) => Object.assign({ id: i + 1 }, l));
+  CM.S.imgs = {};
+  CM.syncEnsureIdentity(); CM.syncMigrate(); CM.syncResetReplayForImport();
+  await CM.syncRun('sync');
+  const cleanHubAgain = JSON.parse(cleanHub.files.get('stock-sync/hub.json'));
+  check('re-import does not duplicate promos, orders or lines again',
+    !CM.SYNC.error && CM.S.db.categories.length === 1 && CM.S.db.products.length === 1 && CM.S.db.promos.length === 1 &&
+    CM.S.db.orders.length === 1 && CM.S.db.sales.length === 1 && events(CM).length === 1 &&
+    cleanHubAgain.seq === 3, { error: CM.SYNC.error, seq: cleanHubAgain.seq, cats: CM.S.db.categories.length,
+      products: CM.S.db.products.length, promos: CM.S.db.promos.length, orders: CM.S.db.orders.length, sales: CM.S.db.sales.length, ev: events(CM).length });
+
   /* ---- GitHub revision reads can finish out of order; prevSeq validation must follow seq order ---- */
   const orderHub = makeHub();
   const OA = makeDevice('OA');

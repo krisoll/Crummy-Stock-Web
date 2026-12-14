@@ -4765,9 +4765,29 @@ function syncHidden(st,key,row){
   return t&&syncNum(t.seq)>=syncNum(row.seq)?t:null;
 }
 function syncDropHidden(st){
+  /* One tombstone index per pass: a cleanup revision can carry thousands of deletes, and scanning
+     the tombstone list once per row made applying it quadratic. */
+  var tombs={};
+  (st.tombstones||[]).forEach(function(t){
+    if(!t||!syncStr(t.kind)||!syncStr(t.uuid))return;
+    var k=syncStr(t.kind)+'|'+syncStr(t.uuid),cur=tombs[k];
+    if(!cur||syncNum(t.seq)>syncNum(cur.seq))tombs[k]=t;
+  });
+  function tombOf(kind,uuid){return tombs[syncStr(kind)+'|'+syncStr(uuid)]||null}
   syncAllLists(st).forEach(function(pair){
     var key=pair[0],rows=pair[1],keep=[];
-    for(var i=0;i<rows.length;i++)if(!syncHidden(st,key,rows[i]))keep.push(rows[i]);
+    if(key==='stock'||key==='images'||key==='requests'||key==='tombstones')return;
+    for(var i=0;i<rows.length;i++){
+      var row=rows[i],hidden=false;
+      if(key==='lines'){
+        var byOrder=tombOf('order',syncStr(row.orderUuid));
+        hidden=!!(byOrder&&syncNum(byOrder.seq)>=syncNum(row.seq));
+      }else{
+        var t=tombOf(syncListKind(key),syncStr(row.uuid));
+        hidden=!!(t&&syncNum(t.seq)>=syncNum(row.seq));
+      }
+      if(!hidden)keep.push(row);
+    }
     rows.length=0;
     Array.prototype.push.apply(rows,keep);
   });
@@ -4795,7 +4815,7 @@ function syncApplyCatalog(st,cat,rev,fromSub){
   });
   return syncDropHidden(st);
 }
-function syncApplyDeletes(st,dels,rev){
+function syncApplyDeletes(st,dels,rev,skipDrop){
   if(!Array.isArray(dels))return st;
   var seq=syncNum(rev.seq),at=syncNum(rev.at);
   dels.forEach(function(d){
@@ -4808,7 +4828,7 @@ function syncApplyDeletes(st,dels,rev){
       st.tombstones.push({kind:kind,uuid:uuid,at:at,seq:seq,reason:syncStr(d.reason),dirty:0});
     }
   });
-  return syncDropHidden(st);
+  return skipDrop?st:syncDropHidden(st);
 }
 /* A request is settled when the catalog actually says what was asked for — not merely when main
    pushed something at it. Otherwise accepting a rename would also silently close a price
@@ -4978,7 +4998,7 @@ function syncApplyOps(st,ops,rev){
       return;
     }
     if(op.op==='del'){
-      syncApplyDeletes(st,[{kind:kind,uuid:uuid,reason:op.reason}],rev);
+      syncApplyDeletes(st,[{kind:kind,uuid:uuid,reason:op.reason}],rev,true);
       return;
     }
     if(op.op==='stock'){
@@ -5329,7 +5349,7 @@ var SYNC={cfg:null,dir:null,busy:false,progress:'',error:'',report:null,lastMerg
 function syncDefaultCfg(){
   return {enabled:false,transport:'github',repo:'',branch:'main',prefix:'stock-sync',token:'',
     folderName:'',deviceId:'',locationId:'',hubId:'',role:'main',locationName:'',deviceName:'',
-    stockPoolId:'',skipStockSeed:false,joinedPoolId:'',photos:true,lastSeq:0,lastSyncAt:0};
+    stockPoolId:'',skipStockSeed:false,joinedPoolId:'',photos:true,lastSeq:0,lastSyncAt:0,dupRepairVersion:0};
 }
 function syncCfg(){if(!SYNC.cfg)SYNC.cfg=syncDefaultCfg();return SYNC.cfg}
 function syncSaveCfg(){
@@ -5837,13 +5857,52 @@ function syncPreferredSet(hubState,key){
 function syncPruneToTargets(arr,targets){
   return arr.filter(function(x){return targets.indexOf(x)>=0||!syncIsUuid(x.uuid)});
 }
+function syncUuidSet(rows){
+  var out={};(rows||[]).forEach(function(r){if(r&&syncStr(r.uuid))out[syncStr(r.uuid)]=1});return out;
+}
+/* Rows from a hub are preferred over unpushed local rows when both describe the same sale or promo;
+   among hub rows the oldest revision wins. Returns the survivors and the duplicates to hide. */
+function syncCanonicalRows(rows,keyFn,hubUuids){
+  var groups={},order=[];
+  (rows||[]).forEach(function(r){
+    if(!r||typeof r!=='object')return;
+    var k=syncStr(keyFn(r));
+    if(!Object.prototype.hasOwnProperty.call(groups,k)){groups[k]=[];order.push(k)}
+    groups[k].push(r);
+  });
+  function rank(r){
+    var inHub=hubUuids?!!hubUuids[syncStr(r.uuid)]:syncNum(r.seq)>0;
+    var seq=inHub&&syncNum(r.seq)>0?syncNum(r.seq):0;
+    return [inHub?0:1,seq,syncStr(r.uuid)];
+  }
+  var canonical=[],extras=[];
+  order.forEach(function(k){
+    var list=groups[k].slice().sort(function(a,b){
+      var ra=rank(a),rb=rank(b);
+      if(ra[0]!==rb[0])return ra[0]-rb[0];
+      if(ra[1]!==rb[1])return ra[1]-rb[1];
+      return ra[2]<rb[2]?-1:ra[2]>rb[2]?1:0;
+    });
+    canonical.push(list[0]);
+    list.slice(1).forEach(function(r){extras.push(r)});
+  });
+  return {canonical:canonical,extras:extras};
+}
+function syncHasName(r){return !!syncStr(r&&r.name).trim()}
+function syncPhantomProduct(r){return !syncStr(r&&r.name).trim()&&!syncStr(r&&r.barcode).trim()}
+function syncPromoKey(r){return syncStr(r&&r.name).trim().toLowerCase()||('uuid:'+syncStr(r&&r.uuid))}
+function syncOrderKey(r){var id=syncStr(r&&r.orderId).trim();return id||('uuid:'+syncStr(r&&r.uuid))}
+function syncLineKey(l){
+  return [syncStr(l&&l.orderUuid),syncStr(l&&l.barcode),syncStr(l&&l.productName),
+    syncInt(l&&l.quantity,0),syncInt(l&&l.unitPriceCents,0),syncNum(l&&l.soldAt)].join('|');
+}
 function syncApplyState(st,hub,hubState){
   var db=syncEnsureArrays(S.db),me=syncEnsureIdentity(),n={added:0,updated:0,removed:0,stock:0,sales:0};
   function have(arr,uuid){return (uuid||'')&&arr.filter(function(x){return syncStr(x.uuid)===syncStr(uuid)})[0]||null}
   function rowsByUuid(rows){var m={};rows.forEach(function(r){var u=syncStr(r&&r.uuid);if(u&&!m[u])m[u]=r});return m}
   function fillAliases(map,plan,target){syncStr(plan.uuid);map[plan.uuid]=target;plan.aliases.forEach(function(a){map[a]=target})}
   /* categories first: products point at them */
-  var catRows=st.catalog.categories||[],catIn=rowsByUuid(catRows);
+  var catRows=(st.catalog.categories||[]).filter(syncHasName),catIn=rowsByUuid(catRows);
   var catPlans=syncPlanKeyed(catRows.map(function(r){return {uuid:r.uuid,key:r.name}}),db.categories,
     function(x){return x.uuid},function(x){return x.name},syncPreferredSet(hubState,'categories'));
   var catTargets=catPlans.map(function(p){return p.row}).filter(Boolean);
@@ -5874,7 +5933,7 @@ function syncApplyState(st,hub,hubState){
     fillAliases(tagIdByUuid,plan,o.id);
   });
   /* products: same barcode is one item, even when two devices created it independently */
-  var prodRows=(st.catalog.products||[]).filter(function(r){return syncStr(r.uuid)});
+  var prodRows=(st.catalog.products||[]).filter(function(r){return syncStr(r.uuid)&&!syncPhantomProduct(r)});
   var prodIn=rowsByUuid(prodRows);
   var usedBarcodes={};
   db.products.forEach(function(p){if(syncStr(p.barcode))usedBarcodes[syncStr(p.barcode)]=1});
@@ -5973,6 +6032,9 @@ function syncApplyState(st,hub,hubState){
     });
     db[key]=arr;
   });
+  var promoPlan=syncCanonicalRows(st.catalog.promos,syncPromoKey,
+    syncUuidSet(hubState&&hubState.catalog&&hubState.catalog.promos));
+  st.catalog.promos=promoPlan.canonical;
   var promoKeep=db.promos.filter(function(p){return !syncIsUuid(p.uuid)||have(st.catalog.promos,p.uuid)});
   n.removed+=db.promos.length-promoKeep.length;
   st.catalog.promos.forEach(function(r){
@@ -5995,6 +6057,13 @@ function syncApplyState(st,hub,hubState){
   });
   db.promos=promoKeep;
   /* sales: events, so unseen uuids are inserted and hidden ones simply are not in st */
+  var orderPlan=syncCanonicalRows(st.sales.orders,syncOrderKey,
+    syncUuidSet(hubState&&hubState.sales&&hubState.sales.orders));
+  st.sales.orders=orderPlan.canonical;
+  var extraOrders={};orderPlan.extras.forEach(function(o){extraOrders[syncStr(o.uuid)]=1});
+  var linePlan=syncCanonicalRows((st.sales.lines||[]).filter(function(l){return !extraOrders[syncStr(l.orderUuid)]}),
+    syncLineKey,syncUuidSet(hubState&&hubState.sales&&hubState.sales.lines));
+  st.sales.lines=linePlan.canonical;
   var orderKeep=db.orders.filter(function(o){return !syncIsUuid(o.uuid)||have(st.sales.orders,o.uuid)});
   n.removed+=db.orders.length-orderKeep.length;
   st.sales.orders.forEach(function(r){
@@ -6052,11 +6121,58 @@ function syncApplyState(st,hub,hubState){
   db.syncImages=st.images.map(function(i){
     return {hash:syncStr(i.hash),ext:syncStr(i.ext||'jpg'),bytes:syncInt(i.bytes,0),at:syncNum(i.at),seq:syncNum(i.seq),dirty:syncNum(i.dirty)};
   });
+  /* Re-importing an old backup mints fresh opening events for products whose ledger already lives
+     on the hub. Keep the hub's ledger instead of stacking another opening on top of it; an explicit
+     base push below records the real difference if the imported count is meant to win. */
+  var hubHasEvent={};
+  ((hubState&&hubState.stockEvents)||[]).forEach(function(e){
+    if(syncNum(e.conflicted)||!syncStr(e.productUuid))return;
+    var raw=syncStr(e.productUuid);hubHasEvent[prodUuidByUuid[raw]||raw]=1;
+  });
+  var dropOpening={};
+  (st.stockEvents||[]).forEach(function(e){
+    if(!syncNum(e.dirty)||syncNum(e.seq)||syncStr(e.reason)!=='opening'||syncNum(e.conflicted))return;
+    var raw=syncStr(e.productUuid),canon=prodUuidByUuid[raw]||raw;
+    if(canon&&hubHasEvent[canon])dropOpening[syncStr(e.uuid)]=1;
+  });
+  if(Object.keys(dropOpening).length){
+    st.stockEvents=st.stockEvents.filter(function(e){return !dropOpening[syncStr(e.uuid)]});
+    db.stockEvents=db.stockEvents.filter(function(e){return !dropOpening[syncStr(e.uuid)]});
+  }
   syncApplyStockEvents(st,prodUuidByUuid);
   if(hub&&Array.isArray(hub.locations))db.syncLocations=hub.locations.map(function(l){
     return {locationId:l.locationId,name:l.name,role:l.role,deviceId:syncStr(l.deviceId||''),lastSeenAt:syncNum(l.lastSeenAt),note:syncStr(l.note||'')};
   });
   SYNC.lastMerge=st;
+  return n;
+}
+/* Old retry imports left the hub with extra copies of promos, orders, sale lines and unnamed rows.
+   Main resolves those duplicates once with ordinary delete tombstones, so every device hides the
+   same rows through the normal merge path. */
+function syncRepairHubDuplicates(hubState){
+  if(!hubState||!hubState.catalog||!hubState.sales)return 0;
+  var db=syncEnsureArrays(S.db),now=Date.now(),n=0;
+  db.syncTombstones=db.syncTombstones||[];
+  function add(kind,uuid){
+    uuid=syncStr(uuid);if(!uuid)return;
+    var cur=db.syncTombstones.filter(function(t){return syncStr(t.kind)===kind&&syncStr(t.uuid)===uuid})[0];
+    if(cur){if(!syncNum(cur.seq)){cur.dirty=1;cur.at=now}return}
+    db.syncTombstones.push({kind:kind,uuid:uuid,at:now,seq:0,dirty:1,reason:'duplicate'});
+    n++;
+  }
+  (hubState.catalog.categories||[]).forEach(function(c){if(!syncHasName(c))add('category',c.uuid)});
+  (hubState.catalog.products||[]).forEach(function(p){if(syncPhantomProduct(p))add('product',p.uuid)});
+  var hubPromos=hubState.catalog.promos||[];
+  var promoPlan=syncCanonicalRows(hubPromos,syncPromoKey,syncUuidSet(hubPromos));
+  promoPlan.extras.forEach(function(p){add('promo',p.uuid)});
+  var hubOrders=hubState.sales.orders||[];
+  var orderPlan=syncCanonicalRows(hubOrders,syncOrderKey,syncUuidSet(hubOrders));
+  var extraOrders={};
+  orderPlan.extras.forEach(function(o){extraOrders[syncStr(o.uuid)]=1;add('order',o.uuid)});
+  var hubLines=(hubState.sales.lines||[]).filter(function(l){return !extraOrders[syncStr(l.orderUuid)]});
+  var linePlan=syncCanonicalRows(hubLines,syncLineKey,syncUuidSet(hubLines));
+  linePlan.extras.forEach(function(l){add('saleLine',l.uuid)});
+  if(n)save();
   return n;
 }
 function syncDirtyCount(st){
@@ -7030,6 +7146,14 @@ function syncRun(mode){
     if(!syncIsMain()){toast(t('Only the Main device can set the hub stock base.'));return Promise.resolve()}
     if(!confirm(t('Replace the shared hub stock with this browser\'s current quantities? Every synced device will receive these counts.')))return Promise.resolve();
   }
+  /* One-time Main repair: replay the whole hub once instead of trusting the stored replay base,
+     so duplicates and phantom rows already in the hub are seen and tombstoned even when lastSeq is
+     already at the head. */
+  var repairPending=mode!=='pull'&&syncIsMain()&&syncNum(syncCfg().dupRepairVersion)!==1;
+  if(repairPending){
+    var rcfg=syncCfg();rcfg.lastSeq=0;SYNC.base=null;SYNC.baseMerged=null;SYNC.hubOnly=null;
+    syncSaveBase();
+  }
   SYNC.busy=true;SYNC.error='';SYNC.report=null;SYNC.conflicts=[];
   syncProgress(t('Connecting…'));
   var tries=0;
@@ -7042,6 +7166,7 @@ function syncRun(mode){
         SYNC.report={pull:pull,push:null};
         SYNC.conflicts=(pull&&pull.conflicts)||[];
         if(mode==='pull')return pull;
+        if(syncIsMain())syncRepairHubDuplicates(SYNC.hubOnly);
         if(mode==='base')syncApplyBaseCorrections(baseTargets);
         syncProgress(t('Sending changes…'));
         return syncPushOnce(tr,ctx,mode==='full').catch(function(e){
@@ -7061,6 +7186,8 @@ function syncRun(mode){
     });
   }
   return attempt().then(function(){
+    if(repairPending)syncCfg().dupRepairVersion=1;
+    syncSaveCfg();
     var rep=SYNC.report||{},p=rep.pull||{},q=rep.push||{};
     var msg=[];
     if(p.revs)msg.push(t('{n} revisions read',{n:p.revs}));
