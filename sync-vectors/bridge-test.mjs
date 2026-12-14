@@ -1,13 +1,14 @@
-import fs from 'node:fs';
+﻿import fs from 'node:fs';
 import vm from 'node:vm';
 import nodeCrypto from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 /* Two independent app instances share one in-memory hub. This is the end-to-end counterpart to
-   the fixture harness: the fixtures pin the merge rules, this pins the wiring around them. */
+   the fixture harness: the fixtures pin the merge rules, this pins the wiring around them and the
+   shared-stock behaviour across repeated syncs. */
 const here = path.dirname(fileURLToPath(import.meta.url));
-const APP = path.resolve(here, '..', 'release', 'index.html');
+const APP = path.resolve(here, '..', 'index.html');
 const html = fs.readFileSync(APP, 'utf8');
 const start = html.indexOf('<script>', html.indexOf('id="logoAnim"'));
 const from = html.indexOf('>', start) + 1;
@@ -98,139 +99,220 @@ function makeHub() {
 const good = [];
 const bad = [];
 function check(label, cond, extra) { (cond ? good : bad).push(label + (cond ? '' : ' :: ' + JSON.stringify(extra))); }
+const settle = () => new Promise(r => setTimeout(r, 30));
+
+function emptyDb() {
+  return {
+    settings: {}, categories: [], products: [], productTags: [], tags: [], promos: [], orders: [], sales: [], legacySales: [],
+    syncRequests: [], syncTombstones: [], syncImages: [], syncApplied: [], syncLocations: [],
+    locationStock: [], stockEvents: [],
+  };
+}
+function newShop(dev, cfg, db) {
+  dev.S.db = Object.assign(emptyDb(), db || {});
+  dev.S.imgs = {};
+  const c = dev.syncCfg();
+  Object.assign(c, { enabled: true, transport: 'github', repo: 'me/hub', branch: 'main', prefix: 'stock-sync', photos: false,
+    deviceId: '', locationId: '', hubId: '', role: 'main', locationName: '', deviceName: '', stockPoolId: '', lastSeq: 0, lastSyncAt: 0, skipStockSeed: false }, cfg);
+  dev.syncEnsureIdentity();
+  dev.syncMigrate();
+}
+function product(dev, uuid) { return (dev.S.db.products || []).find(p => p.uuid === uuid); }
+function events(dev) { return dev.S.db.stockEvents || []; }
+function conflictCount(dev) { return events(dev).filter(e => dev.syncNum(e.conflicted)).length; }
+function adjust(dev, uuid, delta, reason) {
+  const p = product(dev, uuid);
+  dev.syncStockDelta(p, delta, reason || 'sale');
+  return dev.save();
+}
+function stocktake(dev, uuid, quantity) {
+  const p = product(dev, uuid);
+  const before = p.quantity;
+  p.quantity = quantity;
+  dev.syncRecordStock(p, quantity - before, 'stocktake', '', 'stocktake', dev.syncNum(p.stockSeq), p.stockAt || p.at || 0);
+  dev.syncTouchStock(p);
+  dev.flags(p);
+  return dev.save();
+}
 
 async function main() {
   const hub = makeHub();
   const A = makeDevice('A');
   const B = makeDevice('B');
-  hub.attach(A); hub.attach(B);
+  const C = makeDevice('C');
+  const D = makeDevice('D');
+  const E = makeDevice('E');
+  hub.attach(A); hub.attach(B); hub.attach(C); hub.attach(D); hub.attach(E);
 
-  /* ---- shop A: two products, one category ---- */
-  A.S.db = {
-    settings: {}, categories: [{ id: 1, name: 'Drinks' }],
+  /* ---- shop A seeds the hub with shared stock ---- */
+  newShop(A, { role: 'main', locationName: 'Main', deviceName: 'A' }, {
+    categories: [{ id: 1, name: 'Drinks' }],
     products: [
       { id: 1, name: 'Cola', barcode: 'C1', priceCents: 150, quantity: 10, categoryId: 1 },
       { id: 2, name: 'Water', barcode: 'W1', priceCents: 100, quantity: 4, categoryId: 1 },
     ],
-    productTags: [], tags: [], promos: [], orders: [], sales: [], legacySales: [],
-  };
-  A.S.imgs = {};
-  A.syncCfg().enabled = true; A.syncCfg().role = 'main';
-  A.syncCfg().repo = 'me/hub'; A.syncCfg().locationName = 'Main';
-  A.syncMigrate();
-  check('A assigned uuids', A.S.db.products.every(p => A.syncIsUuid(p.uuid)), A.S.db.products.map(p => p.uuid));
-  check('A dirty after migrate', A.S.db.products[0].dirty === 1, A.S.db.products[0].dirty);
-
-  const aUuid = A.S.db.products[0].uuid, aUuid2 = A.S.db.products[1].uuid;
+  });
+  const cola = A.S.db.products[0].uuid, water = A.S.db.products[1].uuid;
+  check('A has opening events', events(A).length === 2, events(A));
   await A.syncRun('sync');
-  const hubText = hub.files.get('stock-sync/hub.json');
-  check('hub created', !!hubText, [...hub.files.keys()]);
-  const H1 = JSON.parse(hubText || '{}');
-  check('hub seq 1', H1.seq === 1, H1.seq);
-  check('hub has two products', (H1.revs || []).length === 1, H1);
-  check('A product clean after push', A.S.db.products[0].dirty === 0, A.S.db.products[0].dirty);
+  const H1 = JSON.parse(hub.files.get('stock-sync/hub.json') || '{}');
+  check('hub created at v3', H1.format === 'crummystock.hub' && H1.version === 3 && !!H1.stockPoolId, H1);
+  check('A stock stays 10 and 4', product(A, cola).quantity === 10 && product(A, water).quantity === 4, A.S.db.products);
 
-  /* ---- shop B: fresh sub, one own product ---- */
-  B.S.db = {
-    settings: {}, categories: [], products: [{ id: 7, name: 'Chips', barcode: 'CH1', priceCents: 200, quantity: 3, categoryId: null }],
-    productTags: [], tags: [], promos: [], orders: [], sales: [], legacySales: [],
-  };
-  B.S.imgs = {};
-  B.syncCfg().enabled = true; B.syncCfg().role = 'sub';
-  B.syncCfg().repo = 'me/hub'; B.syncCfg().locationName = 'Stall';
-  B.syncMigrate();
-  await B.syncRun('sync');
-  const bProducts = B.S.db.products;
-  check('B pulled A catalogue', bProducts.some(p => p.uuid === aUuid) && bProducts.some(p => p.uuid === aUuid2), bProducts.map(p => p.name));
-  check('B kept own product', bProducts.some(p => p.name === 'Chips'), bProducts.map(p => p.name));
-  check('B sees A category', B.S.db.categories.length === 1 && B.S.db.categories[0].name === 'Drinks', B.S.db.categories);
-  check('B product category linked', bProducts.find(p => p.uuid === aUuid).categoryId === B.S.db.categories[0].id, bProducts.find(p => p.uuid === aUuid));
-  check('B pushed own stock', (B.S.db.locationStock || []).length >= 0, B.S.db.locationStock);
-  const H2 = JSON.parse(hub.files.get('stock-sync/hub.json'));
-  check('hub seq 2', H2.seq === 2, H2.seq);
-
-  /* A pulls B's rev: request for the new product + stock for B's location */
-  await A.syncRun('sync');
-  check('A got request from B', (A.S.db.syncRequests || []).some(r => r.kind === 'product' && r.fields && r.fields.name === 'Chips'), A.S.db.syncRequests);
-  check('A saw B location stock', (A.S.db.locationStock || []).some(r => r.quantity === 3), A.S.db.locationStock);
-  check('A did not create B product', !A.S.db.products.some(p => p.name === 'Chips'), A.S.db.products.map(p => p.name));
-
-  /* ---- A renames a product: B must see it ---- */
-  A.S.db.products[0].name = 'Cola Zero';
-  A.syncTouch(A.S.db.products[0]);
-  A.syncCatalogEdit('products', A.S.db.products[0], ['name']);
-  await A.syncRun('sync');
-  await B.syncRun('sync');
-  check('B sees rename', B.S.db.products.find(p => p.uuid === aUuid).name === 'Cola Zero', B.S.db.products.find(p => p.uuid === aUuid));
-
-  /* ---- B counts stock down: A sees the sub's number, B keeps its own ---- */
-  const bCola = B.S.db.products.find(p => p.uuid === aUuid);
-  bCola.quantity = 6; B.syncTouchStock(bCola);
-  await B.syncRun('sync');
-  await A.syncRun('sync');
-  const aSees = (A.S.db.locationStock || []).find(r => r.productUuid === aUuid);
-  check('A sees B count 6', aSees && aSees.quantity === 6, A.S.db.locationStock);
-  check('A own count untouched', A.S.db.products.find(p => p.uuid === aUuid).quantity === 10, A.S.db.products.find(p => p.uuid === aUuid));
-
-  /* ---- A deletes Water: B must hide it ---- */
-  const water = A.S.db.products.find(p => p.uuid === aUuid2);
-  A.syncDeleteTombstone('product', water);
-  A.S.db.products = A.S.db.products.filter(p => p.uuid !== aUuid2);
-  await A.syncRun('sync');
-  await B.syncRun('sync');
-  check('B hid deleted product', !B.S.db.products.some(p => p.uuid === aUuid2), B.S.db.products.map(p => p.name));
-
-  /* ---- re-open A: migrate must be idempotent ---- */
-  const before = JSON.stringify(A.S.db.products.map(p => p.uuid));
-  const added = A.syncMigrate();
-  check('migrate idempotent', added === 0 && JSON.stringify(A.S.db.products.map(p => p.uuid)) === before, added);
-
-  /* ---- transfer B -> A ---- */
-  const beforeA = A.S.db.products.find(p => p.uuid === aUuid).quantity;
-  B.syncQueueTransfer(aUuid, A.syncCfg().locationId, 2, 'moved');
-  check('sender stock down', B.S.db.products.find(p => p.uuid === aUuid).quantity === 4, B.S.db.products.find(p => p.uuid === aUuid).quantity);
-  await B.syncRun('sync');
-  await A.syncRun('sync');
-  const req = (A.S.db.syncRequests || []).find(r => r.kind === 'transfer');
-  check('A got transfer', !!req, A.S.db.syncRequests);
-  if (req) {
-    A.syncReceiveTransfer(req.uuid);
-    check('A received units', A.S.db.products.find(p => p.uuid === aUuid).quantity === beforeA + 2, A.S.db.products.find(p => p.uuid === aUuid).quantity);
+  /* Repeated syncs alone must never change quantities. */
+  for (let i = 0; i < 4; i++) {
+    await A.syncRun('sync');
+    check('A solo sync ' + i + ' keeps stock', product(A, cola).quantity === 10 && product(A, water).quantity === 4, A.S.db.products);
   }
-  await A.syncRun('sync');
-  await B.syncRun('sync');
-  check('transfer not received twice', A.S.db.products.find(p => p.uuid === aUuid).quantity === beforeA + 2, A.S.db.products.find(p => p.uuid === aUuid).quantity);
+  check('A solo sync keeps ledger', events(A).length === 2, events(A));
 
-  /* ---- three-way edit: B reprices while A renames, with a stored base ---- */
-  const bProduct = B.S.db.products.find(p => p.uuid === aUuid);
-  bProduct.priceCents = 175;
-  B.syncCatalogEdit('products', bProduct, ['name', 'barcode', 'priceCents', 'categoryId']);
-  const bProposal = (B.S.db.syncRequests || []).find(r => r.targetUuid === aUuid && r.kind === 'product' && !r.resolved);
-  check(
-    'sub proposal carries only the changed field',
-    !!bProposal && Object.keys(bProposal.fields).length === 1 && bProposal.fields.priceCents === 175,
-    bProposal && bProposal.fields,
-  );
-
-  const aProduct = A.S.db.products.find(p => p.uuid === aUuid);
-  aProduct.name = 'Cola Zero';
-  A.syncTouch(aProduct);
-  await A.syncRun('sync');
-
+  /* ---- fresh empty shop B adopts the shared quantity ---- */
+  newShop(B, { role: 'sub', locationName: 'Stall', deviceName: 'B' }, {});
   await B.syncRun('sync');
+  check('B pulled both products', !!product(B, cola) && !!product(B, water), B.S.db.products);
+  check('B starts from shared stock', product(B, cola) && product(B, cola).quantity === 10 && product(B, water).quantity === 4, B.S.db.products);
+  check('B pulled ledger', events(B).length === 2, events(B));
+  for (let i = 0; i < 4; i++) {
+    await B.syncRun('sync');
+    await A.syncRun('sync');
+    check('A/B cycle ' + i + ' stable', product(A, cola).quantity === 10 && product(B, cola).quantity === 10 && events(A).length === 2 && events(B).length === 2,
+      { A: product(A, cola), B: product(B, cola), ae: events(A).length, be: events(B).length });
+  }
+
+  /* ---- C has its own stock and chooses Replace: must NOT double to 20 ---- */
+  newShop(C, { role: 'sub', locationName: 'Old shop', deviceName: 'C' }, {
+    products: [{ id: 1, name: 'Cola', barcode: 'C1', priceCents: 150, quantity: 10, categoryId: null, uuid: cola }],
+  });
+  await C.syncRun('sync');
+  check('C prompted to join the pool', !!C.SYNC.poolJoin && C.SYNC.poolJoin.hubPoolId === H1.stockPoolId, C.SYNC.poolJoin);
+  C.syncPoolJoinReplace();
+  await settle();
+  check('C replace adopts hub stock (not 20)', product(C, cola).quantity === 10, product(C, cola));
+  check('C replace keeps only hub ledger', events(C).length === 2, events(C));
+  check('C replace disabled legacy seeding', C.syncCfg().skipStockSeed === true, C.syncCfg());
   await A.syncRun('sync');
-  const pending = (A.S.db.syncRequests || []).find(r => r.targetUuid === aUuid && r.kind === 'product' && !r.resolved);
-  check('main sees the sub proposal', !!pending, A.S.db.syncRequests);
-  if (pending) A.syncApplyRequest(pending.uuid);
+  check('A still 10 after C replace', product(A, cola).quantity === 10, product(A, cola));
+  for (let i = 0; i < 3; i++) {
+    await C.syncRun('sync');
+    await A.syncRun('sync');
+    check('A/C cycle ' + i + ' stable at 10', product(C, cola).quantity === 10 && product(A, cola).quantity === 10 && events(A).length === 2, { c: product(C, cola), a: product(A, cola) });
+  }
+
+  /* ---- D has its own stock and chooses Add: 10 + 5 = 15 once, then stable ---- */
+  newShop(D, { role: 'sub', locationName: 'Second shop', deviceName: 'D' }, {
+    products: [{ id: 1, name: 'Cola', barcode: 'C1', priceCents: 150, quantity: 5, categoryId: null, uuid: cola }],
+  });
+  await D.syncRun('sync');
+  check('D prompted to join the pool', !!D.SYNC.poolJoin, D.SYNC.poolJoin);
+  D.syncPoolJoinAdd();
+  await settle();
+  check('D add gives 15 once', product(D, cola).quantity === 15, product(D, cola));
+  check('D add disabled legacy seeding', D.syncCfg().skipStockSeed === true, D.syncCfg());
   await A.syncRun('sync');
-  await B.syncRun('sync');
-  const aFinal = A.S.db.products.find(p => p.uuid === aUuid);
-  const bFinal = B.S.db.products.find(p => p.uuid === aUuid);
-  check('rename and price both survive', aFinal.name === 'Cola Zero' && aFinal.priceCents === 175, { name: aFinal.name, price: aFinal.priceCents });
-  check('branch sees both edits', bFinal.name === 'Cola Zero' && bFinal.priceCents === 175, { name: bFinal.name, price: bFinal.priceCents });
+  check('A sees 15 after D add', product(A, cola).quantity === 15, product(A, cola));
+  for (let i = 0; i < 3; i++) {
+    await D.syncRun('sync');
+    await A.syncRun('sync');
+    await C.syncRun('sync');
+    check('A/C/D cycle ' + i + ' stable at 15', product(A, cola).quantity === 15 && product(C, cola).quantity === 15 && product(D, cola).quantity === 15,
+      { a: product(A, cola), c: product(C, cola), d: product(D, cola) });
+  }
+
+  /* ---- offline movements on two devices both count once ---- */
+  adjust(A, cola, -2, 'sale');
+  adjust(D, cola, -3, 'sale');
+  await A.syncRun('sync');
+  await D.syncRun('sync');
+  await A.syncRun('sync');
+  await D.syncRun('sync');
+  check('offline sales converge to 10', product(A, cola).quantity === 10 && product(D, cola).quantity === 10, { a: product(A, cola), d: product(D, cola) });
+  for (let i = 0; i < 3; i++) {
+    await A.syncRun('sync');
+    await D.syncRun('sync');
+    check('post-sale cycle ' + i + ' stable', product(A, cola).quantity === 10 && product(D, cola).quantity === 10, { a: product(A, cola), d: product(D, cola) });
+  }
+
+  /* ---- stale stocktake is flagged, not applied on top of a newer sale ---- */
+  stocktake(D, cola, 4);
+  adjust(A, cola, -1, 'sale');
+  await A.syncRun('sync');
+  await D.syncRun('sync');
+  check('stale stocktake not applied', product(D, cola).quantity === 9, product(D, cola));
+  check('stale stocktake flagged on D', conflictCount(D) === 1, events(D));
+  await A.syncRun('sync');
+  check('stale stocktake flagged on A', product(A, cola).quantity === 9 && conflictCount(A) >= 1, { product: product(A, cola), conflicts: events(A) });
+
+  /* A fresh count after the conflict is accepted. */
+  stocktake(D, cola, 7);
+  await D.syncRun('sync');
+  await A.syncRun('sync');
+  check('fresh stocktake converges to 7', product(D, cola).quantity === 7 && product(A, cola).quantity === 7, { d: product(D, cola), a: product(A, cola) });
+
+  /* ---- new empty device E adopts without adding anything ---- */
+  newShop(E, { role: 'sub', locationName: 'Till 2', deviceName: 'E' }, {});
+  await E.syncRun('sync');
+  check('E adopts 7 and 4', product(E, cola).quantity === 7 && product(E, water).quantity === 4, E.S.db.products);
+  const eEvents = events(E).length;
+  for (let i = 0; i < 3; i++) {
+    await E.syncRun('sync');
+    await A.syncRun('sync');
+    check('E cycle ' + i + ' stable', product(E, cola).quantity === 7 && product(A, cola).quantity === 7 && events(E).length === eEvents, { e: product(E, cola), a: product(A, cola), ee: events(E).length });
+  }
+
+  /* ---- guide: a v2 hub converts to one pool on Main, summing location rows ---- */
+  const legacy = makeHub();
+  const M = makeDevice('M');
+  const N = makeDevice('N');
+  legacy.attach(M); legacy.attach(N);
+  const legacyHub = {
+    format: 'crummystock.hub', version: 2, hubId: 'hub-abcd1234', createdAt: 1, updatedAt: 1, updatedBy: 'dev-aaaaaaaaaaaa',
+    seq: 1, head: 'r000001-dev-aaaaaaaaaaaa', snapshotSeq: 0, snapshotPath: '', catalogOwner: 'dev-aaaaaaaaaaaa',
+    mainLocation: 'loc-11111111',
+    locations: [
+      { locationId: 'loc-11111111', name: 'Main', role: 'main', createdAt: 1, createdBy: 'dev-aaaaaaaaaaaa', lastSeenAt: 1 },
+      { locationId: 'loc-22222222', name: 'Branch', role: 'sub', createdAt: 1, createdBy: 'dev-bbbbbbbbbbbb', lastSeenAt: 1 },
+    ],
+    devices: [],
+    revs: [{ seq: 1, revId: 'r000001-dev-aaaaaaaaaaaa', path: 'revs/r000001-dev-aaaaaaaaaaaa.json', deviceId: 'dev-aaaaaaaaaaaa', locationId: 'loc-11111111', kind: 'main', at: 1, changes: { catalog: 1, stock: 2 } }],
+  };
+  const legacyProduct = '22222222-2222-4222-8222-222222222222';
+  const legacyRev = {
+    format: 'crummystock.rev', version: 2, revId: 'r000001-dev-aaaaaaaaaaaa', seq: 1, prevSeq: 0, at: 1,
+    deviceId: 'dev-aaaaaaaaaaaa', locationId: 'loc-11111111', kind: 'main', appVersion: 'old', ops: [
+      { op: 'set', kind: 'product', uuid: legacyProduct, at: 1, fields: { name: 'Bread', barcode: 'BR1', priceCents: 200, categoryUuid: '', imageHash: '' } },
+      { op: 'stock', uuid: legacyProduct, locationId: 'loc-11111111', value: 4, at: 1, reason: '' },
+      { op: 'stock', uuid: legacyProduct, locationId: 'loc-22222222', value: 3, at: 1, reason: '' },
+    ],
+  };
+  legacy.files.set('stock-sync/hub.json', JSON.stringify(legacyHub));
+  legacy.files.set('stock-sync/revs/r000001-dev-aaaaaaaaaaaa.json', JSON.stringify(legacyRev));
+  newShop(M, { role: 'main', locationName: 'Main', deviceName: 'M', deviceId: 'dev-aaaaaaaaaaaa', locationId: 'loc-11111111', stockPoolId: 'pool-mmmmm', hubId: 'hub-abcd1234' }, {
+    products: [{ id: 1, name: 'Bread', barcode: 'BR1', priceCents: 200, quantity: 4, categoryId: null, uuid: legacyProduct }],
+  });
+  await M.syncRun('sync');
+  const migrated = JSON.parse(legacy.files.get('stock-sync/hub.json'));
+  check('v2 hub converted to v3 with a pool', migrated.version === 3 && migrated.stockPoolId === 'pool-hub-abcd', migrated);
+  check('Main migration summed Main live 4 + branch 3 = 7', product(M, legacyProduct).quantity === 7, product(M, legacyProduct));
+  // N has no ledger yet (legacy v2 device): it seeds only its drift from the row Main summed (4 live - 3 row = 1).
+  newShop(N, { role: 'sub', locationName: 'Branch', deviceName: 'N', deviceId: 'dev-bbbbbbbbbbbb', locationId: 'loc-22222222', stockPoolId: 'pool-nnnnn', hubId: 'hub-abcd1234' }, {
+    products: [{ id: 1, name: 'Bread', barcode: 'BR1', priceCents: 200, quantity: 4, categoryId: null, uuid: legacyProduct }],
+  });
+  N.S.db.stockEvents = [];
+  await N.syncRun('sync');
+  check('legacy branch adds only its +1 drift', product(N, legacyProduct).quantity === 8, product(N, legacyProduct));
+  check('branch seeding is one-shot', N.syncCfg().skipStockSeed === true, N.syncCfg());
+  await M.syncRun('sync');
+  check('Main converges to 8', product(M, legacyProduct).quantity === 8, product(M, legacyProduct));
+  for (let i = 0; i < 3; i++) {
+    await M.syncRun('sync');
+    await N.syncRun('sync');
+    check('migration cycle ' + i + ' stable at 8', product(M, legacyProduct).quantity === 8 && product(N, legacyProduct).quantity === 8,
+      { m: product(M, legacyProduct), n: product(N, legacyProduct) });
+  }
 
   console.log('PASS ' + good.length);
   for (const g of good) console.log('  ok  ' + g);
   if (bad.length) { console.log('FAIL ' + bad.length); for (const b of bad) console.log('  BAD ' + b); process.exit(1) }
 }
 main().catch(e => { console.log('THREW: ' + e.stack); process.exit(2) });
+

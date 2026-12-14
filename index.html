@@ -4650,8 +4650,8 @@ function syncAllLists(st){
   var out=[];
   SYNC_CATALOG_KEYS.forEach(function(k){out.push([k,syncList(st,k)])});
   out.push(['stock',syncList(st,'stock')],['requests',syncList(st,'requests')],['images',syncList(st,'images')],
-    ['tombstones',syncList(st,'tombstones')],['orders',syncList(st,'orders')],['lines',syncList(st,'lines')]);
-  if(st.stockEvents)out.push(['stockEvents',st.stockEvents]);
+    ['tombstones',syncList(st,'tombstones')],['orders',syncList(st,'orders')],['lines',syncList(st,'lines')],
+    ['stockEvents',syncList(st,'stockEvents')]);
   return out;
 }
 function syncListKind(key){
@@ -4729,6 +4729,7 @@ function syncRowOrder(a,b){
 }
 function syncSortState(st){
   syncAllLists(st).forEach(function(pair){pair[1].sort(syncRowOrder)});
+  if(st.stockEvents&&!st.stockEvents.length)delete st.stockEvents;
   return st;
 }
 
@@ -4909,9 +4910,18 @@ function syncApplyOps(st,ops,rev){
     if(op.op==='set'||(op.op==='add'&&kind!=='order'&&kind!=='line')){
       if(kind==='stockEvent'){
         var events=syncList(st,'stockEvents');
-        if(!uuid||syncFind(events,'stockEvents',uuid))return;
-        var ev=syncNormaliseRow(syncClone(op.fields||{}),at);
+        if(!uuid)return;
+        var fields=op.fields||{};
+        var already=syncFind(events,'stockEvents',uuid);
+        /* Events are immutable except for the conflict marker. A retried push can therefore
+           update an existing stale stocktake to conflicted so every device agrees it was rejected. */
+        if(already){
+          if(syncNum(fields.conflicted)&&!syncNum(already.conflicted))already.conflicted=1;
+          return;
+        }
+        var ev=syncNormaliseRow(syncClone(fields),at);
         if(!syncStr(ev.productUuid)||!syncStr(ev.poolId))return;
+        ev.conflicted=syncNum(ev.conflicted)?1:0;
         ev.uuid=uuid;ev.seq=seq;ev.at=at;ev.dirty=0;
         events.push(ev);
         return;
@@ -5155,7 +5165,7 @@ function syncCollectRev(input){
       fields:{productUuid:syncStr(row.productUuid),poolId:syncStr(row.poolId),delta:syncInt(row.delta,0),
         reason:syncStr(row.reason),kind:syncStr(row.kind||'delta'),baseSeq:syncNum(row.baseSeq),
         baseAt:syncNum(row.baseAt),deviceId:syncStr(row.deviceId),sourceUuid:syncStr(row.sourceUuid),
-        at:syncNum(row.at)}},'stock');
+        at:syncNum(row.at),conflicted:syncNum(row.conflicted)?1:0}},'stock');
   });
   /* Stock: an absolute count, and only ever this location's own (§6.11). */
   syncList(st,'stock').forEach(function(row){
@@ -5312,7 +5322,7 @@ var SYNC={cfg:null,dir:null,busy:false,progress:'',error:'',report:null,lastMerg
 function syncDefaultCfg(){
   return {enabled:false,transport:'github',repo:'',branch:'main',prefix:'stock-sync',token:'',
     folderName:'',deviceId:'',locationId:'',hubId:'',role:'main',locationName:'',deviceName:'',
-    stockPoolId:'',photos:true,lastSeq:0,lastSyncAt:0};
+    stockPoolId:'',skipStockSeed:false,photos:true,lastSeq:0,lastSyncAt:0};
 }
 function syncCfg(){if(!SYNC.cfg)SYNC.cfg=syncDefaultCfg();return SYNC.cfg}
 function syncSaveCfg(){
@@ -5708,7 +5718,7 @@ function syncApplyStockEvents(st){
     if(!uuid||!productUuid||!poolId)return;
     var cur=byUuid[uuid];
     if(cur){
-      if(syncNum(raw.conflicted)&&!syncNum(cur.conflicted))cur.conflicted=1;
+      if(syncNum(raw.conflicted)&&!syncNum(cur.conflicted)){cur.conflicted=1;cur.dirty=1}
       return;
     }
     var row={uuid:uuid,productUuid:productUuid,poolId:poolId,delta:syncInt(raw.delta,0),
@@ -5728,7 +5738,7 @@ function syncApplyStockEvents(st){
     var product=(db.products||[]).filter(function(p){return syncStr(p.uuid)===pid})[0];
     if(!product)return;
     var result=syncStockLedger(groups[pid]);
-    result.conflicts.forEach(function(c){var row=byUuid[syncStr(c.uuid)];if(row)row.conflicted=1});
+    result.conflicts.forEach(function(c){var row=byUuid[syncStr(c.uuid)];if(row&&!syncNum(row.conflicted)){row.conflicted=1;row.dirty=1}});
     product.quantity=result.quantity;
     product.stockDirty=0;
     var at=0,seq=0;
@@ -6390,7 +6400,7 @@ function syncMigrateHubToPool(hub,remote,local,now){
    count and that row is new; record it once or the first pull would erase unsynced movements. */
 function syncSeedLocalStock(hub,remote,local,now){
   var cfg=syncCfg(),pool=syncStr(hub&&hub.stockPoolId);
-  if(!pool)return false;
+  if(!pool||cfg.skipStockSeed)return false;
   var db=syncEnsureArrays(S.db);
   if(db.stockEvents.length)return false;
   var hubQty={},localQty={},own=syncStr(cfg.locationId),added=false;
@@ -6408,7 +6418,7 @@ function syncSeedLocalStock(hub,remote,local,now){
       at:now,seq:0,dirty:1,conflicted:0});
     added=true;
   });
-  if(added){cfg.stockPoolId=pool;syncSaveCfg()}
+  if(added){cfg.stockPoolId=pool;cfg.skipStockSeed=true;syncSaveCfg()}
   return added;
 }
 function syncPoolJoinAdd(){
@@ -6427,6 +6437,7 @@ function syncPoolJoinAdd(){
       at:now,seq:0,dirty:1,conflicted:0});
   });
   syncCfg().stockPoolId=join.hubPoolId;
+  syncCfg().skipStockSeed=true;
   SYNC.poolJoin=null;
   syncSaveCfg();
   save().then(function(){syncRun('sync')});
@@ -6435,6 +6446,9 @@ function syncPoolJoinReplace(){
   var join=SYNC.poolJoin;if(!join)return;
   syncEnsureArrays(S.db).stockEvents=[];
   syncCfg().stockPoolId=join.hubPoolId;
+  /* The user chose the hub's count over this device's old local count. Disable legacy seeding
+     so the next pull does not add the old quantities back as a migration delta. */
+  syncCfg().skipStockSeed=true;
   SYNC.poolJoin=null;
   syncSaveCfg();
   save().then(function(){syncRun('sync')});
@@ -6645,7 +6659,7 @@ function syncClearDirty(rev,hub){
         }
         if(kind==='stockEvent'){
           var ev=(db.stockEvents||[]).filter(function(x){return syncStr(x.uuid)===uuid})[0];
-          if(ev){ev.dirty=0;ev.seq=seq}
+          if(ev){if(!syncNum(ev.seq))ev.seq=seq;ev.dirty=0}
           return;
         }
         var table=tableOf[kind];
