@@ -6404,7 +6404,10 @@ function syncPushOnce(tr,ctx,full){
   var cfg=syncCfg(),now=Date.now();
   return syncReadHub(tr,ctx).then(function(hub){
     if(!hub){
-      if(cfg.hubId)throw new Error(t('The hub is empty or was removed. Nothing was changed here.'));
+      /* A Main may bootstrap a fresh or deleted hub; a Sub must wait for it. The old check
+         blocked a Main from recovering after a stale local hub id, which is exactly the
+         empty-repo case. */
+      if(cfg.hubId&&cfg.role!=='main')throw new Error(t('The hub is empty or was removed. Nothing was changed here.'));
       hub=syncNewHub(cfg,now);
     }
     syncAdoptHub(hub);
