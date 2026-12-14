@@ -310,6 +310,47 @@ async function main() {
       { m: product(M, legacyProduct), n: product(N, legacyProduct) });
   }
 
+  /* ---- a hub whose ledger carries an older pool id must not reopen the join prompt ---- */
+  const oldHub = makeHub();
+  const X = makeDevice('X');
+  const Y = makeDevice('Y');
+  oldHub.attach(X); oldHub.attach(Y);
+  const oldProduct = '44444444-4444-4444-8444-444444444444';
+  oldHub.files.set('stock-sync/hub.json', JSON.stringify({
+    format: 'crummystock.hub', version: 3, hubId: 'hub-oldpool1', createdAt: 1, updatedAt: 1, updatedBy: 'dev-aaaaaaaaaaaa',
+    seq: 1, head: 'r000001-dev-aaaaaaaaaaaa', snapshotSeq: 0, snapshotPath: '', catalogOwner: 'dev-aaaaaaaaaaaa',
+    mainLocation: 'loc-11111111', stockPoolId: 'pool-hub-oldp',
+    locations: [], devices: [],
+    revs: [{ seq: 1, revId: 'r000001-dev-aaaaaaaaaaaa', path: 'revs/r000001-dev-aaaaaaaaaaaa.json', deviceId: 'dev-aaaaaaaaaaaa', locationId: 'loc-11111111', kind: 'main', at: 1 }],
+  }));
+  oldHub.files.set('stock-sync/revs/r000001-dev-aaaaaaaaaaaa.json', JSON.stringify({
+    format: 'crummystock.rev', version: 2, revId: 'r000001-dev-aaaaaaaaaaaa', seq: 1, prevSeq: 0, at: 1,
+    deviceId: 'dev-aaaaaaaaaaaa', locationId: 'loc-11111111', kind: 'main', appVersion: 'web', ops: [
+      { op: 'set', kind: 'product', uuid: oldProduct, at: 1, fields: { name: 'Tea', barcode: 'T1', priceCents: 300, categoryUuid: '', imageHash: '' } },
+      { op: 'stock', uuid: oldProduct, locationId: 'loc-11111111', value: 10, at: 1, reason: '' },
+      { op: 'add', kind: 'stockEvent', uuid: 'evt-old-pool', at: 1, fields: { productUuid: oldProduct, poolId: 'pool-legacy', delta: 10, reason: 'opening', kind: 'delta', baseSeq: 0, baseAt: 0, deviceId: 'dev-aaaaaaaaaaaa', sourceUuid: '', at: 1, conflicted: 0 } },
+    ],
+  }));
+  newShop(X, { role: 'sub', locationName: 'Old', deviceName: 'X' }, {
+    products: [{ id: 1, name: 'Tea', barcode: 'T1', priceCents: 300, quantity: 10, categoryId: null, uuid: oldProduct }],
+  });
+  await X.syncRun('sync');
+  check('X prompted for the older-pool hub', !!X.SYNC.poolJoin && X.SYNC.poolJoin.hubPoolId === 'pool-hub-oldp', X.SYNC.poolJoin);
+  X.syncPoolJoinReplace();
+  await settle();
+  check('X replace adopts hub stock and records the joined pool', product(X, oldProduct).quantity === 10 && X.syncCfg().joinedPoolId === 'pool-hub-oldp', { p: product(X, oldProduct), cfg: X.syncCfg() });
+  for (let i = 0; i < 4; i++) {
+    await X.syncRun('sync');
+    check('X does not loop on replace ' + i, X.SYNC.poolJoin === null && !X.SYNC.error && product(X, oldProduct).quantity === 10, { join: X.SYNC.poolJoin, error: X.SYNC.error, p: product(X, oldProduct) });
+  }
+  newShop(Y, { role: 'sub', locationName: 'Fresh', deviceName: 'Y' }, {});
+  await Y.syncRun('sync');
+  check('fresh device adopts the older-pool hub', product(Y, oldProduct) && product(Y, oldProduct).quantity === 10 && Y.SYNC.poolJoin === null, { p: product(Y, oldProduct), join: Y.SYNC.poolJoin });
+  for (let i = 0; i < 2; i++) {
+    await Y.syncRun('sync');
+    check('fresh device does not loop ' + i, Y.SYNC.poolJoin === null && product(Y, oldProduct).quantity === 10, { join: Y.SYNC.poolJoin, p: product(Y, oldProduct) });
+  }
+
   /* ---- reload: config loads after the first render, so syncBoot refreshes Inventory ---- */
   const R = makeDevice('R');
   R.S.db = emptyDb();

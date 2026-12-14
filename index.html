@@ -5322,7 +5322,7 @@ var SYNC={cfg:null,dir:null,busy:false,progress:'',error:'',report:null,lastMerg
 function syncDefaultCfg(){
   return {enabled:false,transport:'github',repo:'',branch:'main',prefix:'stock-sync',token:'',
     folderName:'',deviceId:'',locationId:'',hubId:'',role:'main',locationName:'',deviceName:'',
-    stockPoolId:'',skipStockSeed:false,photos:true,lastSeq:0,lastSyncAt:0};
+    stockPoolId:'',skipStockSeed:false,joinedPoolId:'',photos:true,lastSeq:0,lastSyncAt:0};
 }
 function syncCfg(){if(!SYNC.cfg)SYNC.cfg=syncDefaultCfg();return SYNC.cfg}
 function syncSaveCfg(){
@@ -6350,9 +6350,9 @@ function syncAdoptHub(h){
   var pool=syncStr(h.stockPoolId);
   if(pool){
     var events=S.db&&S.db.stockEvents?S.db.stockEvents:[];
-    if(!events.length){if(cfg.stockPoolId!==pool){cfg.stockPoolId=pool;changed=true}SYNC.poolJoin=null}
-    else if(events.every(function(e){return syncStr(e.poolId)===pool})){
+    if(!events.length||events.every(function(e){return syncStr(e.poolId)===pool})||syncStr(cfg.joinedPoolId)===pool){
       if(cfg.stockPoolId!==pool){cfg.stockPoolId=pool;changed=true}
+      if(syncStr(cfg.joinedPoolId)!==pool){cfg.joinedPoolId=pool;changed=true}
       SYNC.poolJoin=null;
     }else{
       SYNC.poolJoin={hubPoolId:pool,localEventCount:events.length};
@@ -6418,7 +6418,7 @@ function syncSeedLocalStock(hub,remote,local,now){
       at:now,seq:0,dirty:1,conflicted:0});
     added=true;
   });
-  if(added){cfg.stockPoolId=pool;cfg.skipStockSeed=true;syncSaveCfg()}
+  if(added){cfg.stockPoolId=pool;cfg.skipStockSeed=true;cfg.joinedPoolId=pool;syncSaveCfg()}
   return added;
 }
 function syncPoolJoinAdd(){
@@ -6438,6 +6438,7 @@ function syncPoolJoinAdd(){
   });
   syncCfg().stockPoolId=join.hubPoolId;
   syncCfg().skipStockSeed=true;
+  syncCfg().joinedPoolId=join.hubPoolId;
   SYNC.poolJoin=null;
   syncSaveCfg();
   save().then(function(){syncRun('sync')});
@@ -6449,6 +6450,7 @@ function syncPoolJoinReplace(){
   /* The user chose the hub's count over this device's old local count. Disable legacy seeding
      so the next pull does not add the old quantities back as a migration delta. */
   syncCfg().skipStockSeed=true;
+  syncCfg().joinedPoolId=join.hubPoolId;
   SYNC.poolJoin=null;
   syncSaveCfg();
   save().then(function(){syncRun('sync')});
