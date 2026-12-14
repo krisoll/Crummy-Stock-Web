@@ -126,14 +126,16 @@ Open **⚙ Config → Sync** and choose a hub:
 
 - **Private GitHub repository** — recommended. Use a fine-grained token limited to that
   one repository with **Contents: Read & write**. The repository may be empty; the first
-  Main sync creates the root commit and the hub branch.
+  sync creates the root commit, the hub branch and `hub.json`, and that device becomes the
+  Main inventory.
 - **Shared folder** — a folder on storage both devices can reach. Chrome/Edge use the
   File System Access API; browsers without it can still use GitHub.
 
-Set the first device to **Main inventory**. On each other device, choose
-**Sub-inventory** and give it its own location name. The first device to sync must be the
-main inventory; when another device connects to an existing hub, the hub's main location is
-authoritative and the device is treated as a Sub even if its saved role still says Main.
+The first device to sync an empty hub automatically becomes the **Main inventory** and
+pushes its full local state as the initial commit. On each other device, choose
+**Sub-inventory** and give it its own location name; the hub's main location is
+authoritative, so a device joining an existing hub is treated as a Sub even if its saved
+role still says Main. For a clean shop setup, still sync your intended Main device first.
 
 If a sync reports **“The hub changed while pushing”**, it is retrying because another device
 committed first. Wait for the other sync to finish and press **Sync now** again. A persistent

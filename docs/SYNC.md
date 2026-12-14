@@ -471,8 +471,8 @@ Rules that fall out of this and are checked by `merge-transfer`:
 sync(mode):
   hub = read hub.json                        # keep its CAS token (git blob oid / sha / mtime)
   if hub missing:
-      if configured as main and hub is empty  -> bootstrap(hub.json + my full rev), done
-      else                                    -> error NO_HUB
+      first device -> bootstrap(hub.json + my full rev) as the main inventory, done
+      (later devices see mainLocation and join as subs)
   if hub.mainLocation == my location: I may publish catalog; a joining device is a sub
   apply(hub, revs I have not seen)           # this is the pull; it happens even in "push-only" mode
   changes = collectDirty()                   # §7.1
@@ -538,10 +538,10 @@ Auth: `Authorization: Bearer <fine-grained PAT>` scoped to that one repo with
 cleartext exception and Android needs no network security config. The API is CORS-enabled for
 `*`, which is why a `file://` page can use it — the one hard constraint on the desktop app.
 
-Branch must already exist? No: an **empty repository is bootstrapped by the first Main
-sync** — the app creates the root commit and the branch ref, then writes `hub.json`. If the
-branch exists, use it. A sub cannot bootstrap an empty repo; it gets the "first device must
-be the main inventory" error.
+Branch must already exist? No: an **empty repository is bootstrapped by the first sync** —
+that device becomes the Main inventory, pushes its full local state (or writes just the hub
+if the shop is empty), creates the root commit and the branch ref, then writes `hub.json`.
+Later devices see `mainLocation` and join as subs. If the branch exists, use it.
 
 ### 8.2 Folder
 

@@ -2577,6 +2577,7 @@ var I18N={es:{
 'Cancel':'Cancelar',
 'Save':'Guardar',
 'Name is required':'El nombre es obligatorio',
+'That name is already used':'Ese nombre ya está en uso',
 'Code is required':'El código es obligatorio',
 'That code is already used':'Ese código ya está en uso',
 'Saved':'Guardado',
@@ -3763,14 +3764,18 @@ function edit(p){
   d.showModal();
 }
 
+function nameTaken(arr,name,exceptId){
+  var n=String(name||'').trim().toLowerCase(),skip=exceptId==null?'':String(exceptId);
+  return arr.some(function(x){return String(x.id)!==skip&&String(x.name||'').trim().toLowerCase()===n});
+}
 function cats(){
   function list(key,title,arr){return '<h2>'+title+'</h2>'+arr.map(function(x){var n=key==='categories'?S.db.products.filter(function(p){return p.categoryId===x.id}).length:S.db.productTags.filter(function(t){return t.tagId===x.id}).length;
     return '<div class="row"><span class="g">'+esc(x.name)+' <span class="mut">'+t('({n} products)',{n:n})+'</span></span><button class="sm alt" data-k="'+key+'" data-id="'+x.id+'" data-a="ren">'+t('Rename')+'</button><button class="sm danger" data-k="'+key+'" data-id="'+x.id+'" data-a="del">'+t('Remove')+'</button></div>'}).join('')+
     '<div class="bar"><input id="n_'+key+'" placeholder="'+esc(key==='categories'?t('New category…'):t('New tag…'))+'"><button data-k="'+key+'" data-a="add">'+t('Add')+'</button></div>'}
   $('#main').innerHTML=list('categories',t('Categories'),S.db.categories)+list('tags',t('Tags'),S.db.tags);
   $('#main').onclick=function(e){var b=e.target.closest('button');if(!b)return;var k=b.dataset.k;if(k!=='categories'&&k!=='tags')return;var arr=S.db[k];if(!arr)return;var id=+b.dataset.id;
-    if(b.dataset.a==='add'){var v=$('#n_'+k).value.trim();if(!v)return;var added=syncTouch({id:nextId(arr),name:v});arr.push(added);syncCatalogEdit(k,added)}
-    else if(b.dataset.a==='ren'){var x=arr.find(function(i){return i.id===id}),v2=prompt(t('New name'),x.name);if(!v2||!v2.trim())return;x.name=v2.trim();syncCatalogEdit(k,x)}
+    if(b.dataset.a==='add'){var v=$('#n_'+k).value.trim();if(!v)return;if(nameTaken(arr,v)){toast(t('That name is already used'));return}var added=syncTouch({id:nextId(arr),name:v});arr.push(added);syncCatalogEdit(k,added)}
+    else if(b.dataset.a==='ren'){var x=arr.find(function(i){return i.id===id}),v2=prompt(t('New name'),x.name);if(!v2||!v2.trim())return;if(nameTaken(arr,v2,x.id)){toast(t('That name is already used'));return}x.name=v2.trim();syncCatalogEdit(k,x)}
     else{var used=k==='categories'?S.db.products.some(function(p){return p.categoryId===id}):false;
       if(used){toast(t('Move its products to another category first'));return}
       if(!confirm(t('Remove it?')))return;var gone=arr.find(function(i){return i.id===id});if(gone)syncDeleteTombstone(k==='categories'?'category':'tag',gone);S.db[k]=arr.filter(function(i){return i.id!==id});if(k==='tags')S.db.productTags=S.db.productTags.filter(function(t){return t.tagId!==id})}
@@ -6403,11 +6408,12 @@ function syncClearDirty(rev,hub){
 function syncPushOnce(tr,ctx,full){
   var cfg=syncCfg(),now=Date.now();
   return syncReadHub(tr,ctx).then(function(hub){
+    var isNewHub=!hub;
     if(!hub){
-      /* A Main may bootstrap a fresh or deleted hub; a Sub must wait for it. The old check
-         blocked a Main from recovering after a stale local hub id, which is exactly the
-         empty-repo case. */
-      if(cfg.hubId&&cfg.role!=='main')throw new Error(t('The hub is empty or was removed. Nothing was changed here.'));
+      /* The first device into an empty hub becomes the Main inventory. It then pushes its
+         full local state, so a brand-new hub is seeded on the first attempt regardless of
+         the role the device had before it saw a hub. Later devices follow mainLocation. */
+      if(cfg.role!=='main'){cfg.role='main';syncSaveCfg();}
       hub=syncNewHub(cfg,now);
     }
     syncAdoptHub(hub);
@@ -6415,7 +6421,7 @@ function syncPushOnce(tr,ctx,full){
     if(syncSubCatalogRequests())save();
     var st=syncLocalState();
     var rev=syncCollectRev({state:st,ctx:{me:syncMe(),appVersion:syncAppVersion()},hub:hub,
-      hubState:SYNC.hubOnly,baseState:SYNC.base,now:now,full:!!full});
+      hubState:SYNC.hubOnly,baseState:SYNC.base,now:now,full:!!full||isNewHub});
     if(rev&&!cfg.photos){
       /* v2 carries images as ops; strip those, not a legacy `images` array. */
       rev.ops=(rev.ops||[]).filter(function(op){return op.op!=='image'});
@@ -6424,7 +6430,16 @@ function syncPushOnce(tr,ctx,full){
       Object.keys(rev.changes||{}).forEach(function(k){total+=syncNum(rev.changes[k])});
       if(!rev.ops.length||!total)rev=null;
     }
-    if(!rev)return {rev:null,hub:hub,changes:null};
+    if(!rev){
+      if(!isNewHub)return {rev:null,hub:hub,changes:null};
+      /* First sync of an empty shop still creates the hub, so the next device can join and
+         the hub does not stay empty just because this device had no rows to send yet. */
+      return tr.impl.commit(ctx,[],JSON.stringify(hub,null,2),'Create sync hub').then(function(){
+        cfg.lastSeq=syncNum(hub.seq);cfg.lastSyncAt=now;cfg.hubId=syncStr(hub.hubId);
+        syncSaveCfg();
+        return save().then(function(){return {rev:null,hub:hub,changes:null}});
+      });
+    }
     var next=syncHubAdvance(hub,rev,cfg,now);
     var files=[{path:syncPath(syncRevPath(rev.seq,cfg.deviceId)),text:JSON.stringify(rev,null,2)}].concat(syncBlobFiles(rev));
     if(next.compact){
