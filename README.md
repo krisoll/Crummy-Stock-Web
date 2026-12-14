@@ -10,8 +10,8 @@
 
 A standalone, offline browser app for managing a small shop's inventory, promos, and
 sales history. It is the desktop companion to the **Crummy Stock** Android app: the two
-can exchange backups over Wi-Fi, and either can keep a main shop and its branches in
-sync through a private GitHub repository or a shared folder.
+can exchange backups over Wi-Fi, and either can sync every device through one shared stock
+pool using a private GitHub repository or a shared folder.
 
 The whole app is a single self-contained HTML file. No installation, server, or build
 step is required to run it.
@@ -35,9 +35,9 @@ step is required to run it.
   formatting are included.
 - **Phone transfer** — send a backup to the phone or download the phone's backup over
   the local Wi-Fi network.
-- **Multi-device sync** — keep the main inventory and its branches on the same stock
-  through a private GitHub repository or a shared folder. Stock is tracked per location,
-  branch catalogue edits arrive as requests, and product photos travel by content hash.
+- **Multi-device sync** - keep every device on one shared stock pool through a private
+  GitHub repository or a shared folder. Main owns the catalogue, branch catalogue edits
+  arrive as requests, and product photos travel by content hash.
 - **Backup and restore** — export/import the same `.zip` format used by the mobile app.
 - **Saving and loading feedback** — a header **Saving… / Saved** status for edits, plus a
   full-screen loader for startup, backup import/export, Excel export, and clearing data.
@@ -127,25 +127,39 @@ Open **⚙ Config → Sync** and choose a hub:
 - **Private GitHub repository** — recommended. Use a fine-grained token limited to that
   one repository with **Contents: Read & write**. The repository may be empty; the first
   sync creates the root commit, the hub branch and `hub.json`, and that device becomes the
-  Main inventory.
+  Main device.
 - **Shared folder** — a folder on storage both devices can reach. Chrome/Edge use the
   File System Access API; browsers without it can still use GitHub.
 
-The first device to sync an empty hub automatically becomes the **Main inventory** and
+The first device to sync an empty hub automatically becomes the **Main device** and
 pushes its full local state as the initial commit. On each other device, choose
-**Sub-inventory** and give it its own location name; the hub's main location is
-authoritative, so a device joining an existing hub is treated as a Sub even if its saved
+**Branch device** and give it its own name; the hub's main location is
+authoritative, so a device joining an existing hub is treated as a branch even if its saved
 role still says Main. For a clean shop setup, still sync your intended Main device first.
+
+Stock is one shared pool for the whole hub. Every device sells, counts and restocks the same
+number; a sale on one device reaches the others on their next sync. Quantity may go negative when
+two devices sell the last unit offline, and the product then shows **Oversold** until it is
+restocked. A stocktake carries the revision it was based on, so a count that a newer sale has
+already invalidated is flagged for a recount instead of overwriting it.
+
+If a device already has stock from another hub, the Sync panel asks whether to **add** those units
+to the hub's pool, **replace** them with the hub's quantity, or cancel. A hub written by an older
+app is converted once by the Main device; its per-location counts are summed into the shared pool.
+
+When the Inventory screen has unsynced changes, an old last-sync time, or a previous failure, a
+**Sync now** button appears next to its status chip and runs the same pull-merge-push as the Sync
+panel. A device with sync off or no hub configured gets the status chip only.
 
 If a sync reports **“The hub changed while pushing”**, it is retrying because another device
 committed first. Wait for the other sync to finish and press **Sync now** again. A persistent
 failure usually means the hub branch is protected or requires pull requests/signed commits:
 use an unprotected private repository and branch for the hub.
 
-- The main inventory owns products, prices, categories, promos, and photos.
-- A branch owns its stock and sales; its catalogue edits arrive at main as **requests**
+- The Main device owns products, prices, categories, promos, and photos.
+- A branch shares the stock pool; its catalogue edits arrive at Main as **requests**
   to apply.
-- Stock is tracked per location, and the Sync panel lists the hub's locations.
+- The Sync panel lists the hub's devices and the shared-stock status.
 - **Nothing is uploaded until you press Sync now.** The launch prompt asks first and
   never syncs on its own.
 - **Sync photos** can be turned off.

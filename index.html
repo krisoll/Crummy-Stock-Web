@@ -40,7 +40,7 @@ input,select{font:inherit;padding:9px 10px;border:1px solid var(--line);border-r
 .nm{font-weight:600;line-height:1.2}.mut{opacity:.7;font-size:.8rem}
 .q{display:flex;align-items:center;gap:6px;margin-top:auto}.q span{min-width:2ch;text-align:center;font-weight:700}
 .tag{display:inline-block;background:var(--hi);color:var(--tag-text);border-radius:20px;padding:1px 9px;font-size:.75rem;margin:0 3px 3px 0}
-.badge{font-size:.7rem;border-radius:6px;padding:1px 6px;color:#fff}.low{background:var(--warn)}.out{background:var(--bad)}
+.badge{font-size:.7rem;border-radius:6px;padding:1px 6px;color:#fff}.low{background:var(--warn)}.out{background:var(--bad)}.over{background:#8a1c1c}
 .row{display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin-bottom:6px}.row .g{flex:1}
 .sale{background:var(--card);border:1px solid var(--line);border-radius:12px;margin-bottom:8px;overflow:hidden}
 .sale>summary{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 12px;cursor:pointer;list-style:none}
@@ -2872,10 +2872,34 @@ var I18N={es:{
 'Last applied revision':'Última revisión aplicada',
 'Last sync: {when}':'Última sincronización: {when}',
 'Location name':'Nombre de la ubicación',
+'Up to date':'Al día',
+'Nothing here is waiting to sync.':'Aquí no hay nada esperando para sincronizarse.',
+'Changes waiting':'Cambios pendientes',
+'Check for changes':'Buscar cambios',
+'No sync in over 24 hours.':'Sin sincronizar desde hace más de 24 horas.',
+'Syncing':'Sincronizando',
+'Contacting the hub…':'Contactando con el hub…',
+'Sync failed':'Error de sincronización',
+'Check the connection and try again.':'Revisa la conexión e inténtalo de nuevo.',
+'Never synced':'Nunca sincronizado',
+'Finish setup':'Terminar configuración',
+'Choose a hub below.':'Elige un hub abajo.',
+'Sync off':'Sincronización desactivada',
+'Turn on sync to keep devices together.':'Activa la sincronización para mantener los dispositivos juntos.',
+'Oversold':'Sobrevendido',
+'Count conflict':'Conflicto de conteo',
+'{n} stocktake count(s) need a recount.':'{n} recuento(s) necesitan un recuento.',
+'{n} product(s) are oversold.':'{n} producto(s) están sobrevendidos.',
+'Join shared stock':'Unirse al stock compartido',
+'This device already has its own stock. Add those units to the hub\'s shared pool, or replace them with the hub\'s quantity?':'Este dispositivo ya tiene su propio stock. ¿Añadir esas unidades al stock compartido del hub o reemplazarlas por la cantidad del hub?',
+'Add my stock':'Añadir mi stock',
+'Use hub stock':'Usar stock del hub',
 'Locations':'Ubicaciones',
+'Devices':'Dispositivos',
 'main':'principal',
 'Main inventory (owns the catalog)':'Inventario principal (es dueño del catálogo)',
 'Main shop':'Tienda principal',
+'Main device (owns the catalog)':'Dispositivo principal (dueño del catálogo)',
 'never':'nunca',
 'none chosen':'ninguna elegida',
 'not joined':'sin conectar',
@@ -2900,6 +2924,7 @@ var I18N={es:{
 'Sending changes…':'Enviando cambios…',
 'sub':'secundaria',
 'Sub-inventory (own stock and sales)':'Inventario secundario (stock y ventas propios)',
+'Branch device (shared stock)':'Dispositivo sucursal (stock compartido)',
 'Sync':'Sincronización',
 'Sync failed: {msg}':'Falló la sincronización: {msg}',
 'Sync from {name}':'Sincronización desde {name}',
@@ -3407,7 +3432,8 @@ function inv(){
   // import). Drop the stale filter so the list and the "All categories" selector agree.
   if(S.cat!=='none'&&S.cat&&!S.db.categories.some(function(c){return String(c.id)===String(S.cat)}))S.cat='';
   if(S.filter!=='low'&&S.filter!=='out')S.filter='';
-  var P=S.db.products,units=0,val=0,low=0,out=0;
+  var P=S.db.products,units=0,val=0,low=0,out=0,stockConflicts={};
+  (S.db.stockEvents||[]).forEach(function(e){if(syncNum(e.conflicted))stockConflicts[syncStr(e.productUuid)]=1});
   P.forEach(function(p){units+=p.quantity;val+=p.quantity*p.priceCents;if(p.quantity<=0)out++;else if(p.quantity<=LOW)low++});
   var q=S.q.toLowerCase();
   var list=P.filter(function(p){
@@ -3417,7 +3443,11 @@ function inv(){
     if(S.filter==='low'&&!(p.quantity>0&&p.quantity<=LOW))return false;
     if(S.filter==='out'&&p.quantity>0)return false;
     return !q||(p.name+' '+p.barcode+' '+tagsOf(p.id).join(' ')).toLowerCase().indexOf(q)>=0});
-  $('#main').innerHTML='<div class="stats">'+[[t('Products'),P.length],[t('Units'),units],[t('Stock value'),money(val)],[t('Low stock'),low],[t('Out of stock'),out]].map(function(s){return '<div class="stat">'+s[0]+'<b class="f">'+s[1]+'</b></div>'}).join('')+'</div>'+
+  var invState=syncStatusState(syncCfg(),syncQuickDirtyCount());
+  var invSync=syncStatusChipHtml(invState,'inv_sync');
+  var invSyncNow=syncStatusAction(invState);
+  $('#main').innerHTML='<div style="display:flex;justify-content:flex-end;align-items:center;gap:8px;margin:8px 0 0;flex-wrap:wrap">'+invSync+invSyncNow+'</div>'+
+  '<div class="stats">'+[[t('Products'),P.length],[t('Units'),units],[t('Stock value'),money(val)],[t('Low stock'),low],[t('Out of stock'),out]].map(function(s){return '<div class="stat">'+s[0]+'<b class="f">'+s[1]+'</b></div>'}).join('')+'</div>'+
   '<div class="bar"><input type="search" id="q" placeholder="'+esc(t('Search name, code or tag…'))+'" value="'+esc(S.q)+'">'+
   '<select id="fc"><option value="">'+t('All categories')+'</option><option value="none"'+(S.cat==='none'?' selected':'')+'>'+t('No category')+'</option>'+S.db.categories.map(function(c){return '<option value="'+c.id+'"'+(String(c.id)===S.cat?' selected':'')+'>'+esc(c.name)+'</option>'}).join('')+'</select>'+
   '<select id="ff">'+[['',t('All stock')],['low',t('Low stock')],['out',t('Out of stock')]].map(function(o){return '<option value="'+o[0]+'"'+(o[0]===S.filter?' selected':'')+'>'+o[1]+'</option>'}).join('')+'</select>'+
@@ -3426,13 +3456,19 @@ function inv(){
     return '<div class="card" data-id="'+p.id+'"><div class="im" data-a="edit">'+(S.imgs[p.imagePath]?'<img alt="" src="'+S.imgs[p.imagePath]+'">':'')+'</div><div class="b">'+
     '<div class="nm">'+esc(p.name)+'</div><div class="mut">'+esc(p.barcode)+' · '+esc(catLabel(p.categoryId))+'</div>'+
     '<div>'+tagsOf(p.id).map(function(t){return '<span class="tag">'+esc(t)+'</span>'}).join('')+'</div>'+
-    '<div><b>'+money(p.priceCents)+'</b> '+(p.quantity<=0?'<span class="badge out">'+t('out')+'</span>':p.quantity<=LOW?'<span class="badge low">'+t('low')+'</span>':'')+'</div>'+
+    '<div><b>'+money(p.priceCents)+'</b> '+(p.quantity<0?'<span class="badge over">'+t('Oversold')+'</span>':p.quantity<=0?'<span class="badge out">'+t('out')+'</span>':p.quantity<=LOW?'<span class="badge low">'+t('low')+'</span>':'')+(stockConflicts[syncStr(p.uuid)]?' <span class="badge over">'+t('Count conflict')+'</span>':'')+'</div>'+
     '<div class="q"><button class="sm alt" data-a="dec">−</button><span>'+p.quantity+'</span><button class="sm alt" data-a="inc">+</button><button class="sm alt" data-a="edit" style="margin-left:auto">'+t('Edit')+'</button></div></div></div>'}).join('')||'<p>'+t('No products match.')+'</p>')+'</div>';
   var qi=$('#q');qi.oninput=function(){S.q=qi.value;var pos=qi.selectionStart;inv();var n=$('#q');n.focus();n.setSelectionRange(pos,pos)};
   $('#fc').onchange=function(e){S.cat=e.target.value;inv()};$('#ff').onchange=function(e){S.filter=e.target.value;inv()};
   $('#add').onclick=function(){edit(null)};$('#scan').onclick=scan;
+  $('#inv_sync').onclick=function(){S.tab='config';S.cfg='sync';render()};
+  if($('#inv_sync_now'))$('#inv_sync_now').onclick=function(){
+    var p=syncRun('sync');
+    if(S.tab==='inv')inv();
+    p.then(function(){if(S.tab==='inv')inv()});
+  };
   $('.grid').onclick=function(e){var a=e.target.closest('[data-a]');if(!a)return;var id=+a.closest('.card').dataset.id,p=S.db.products.find(function(x){return x.id===id});
-    if(a.dataset.a==='edit')edit(p);else{p.quantity=Math.max(0,p.quantity+(a.dataset.a==='inc'?1:-1));syncTouchStock(p);flags(p);save();inv()}};
+    if(a.dataset.a==='edit')edit(p);else{var before=syncInt(p.quantity,0);p.quantity=Math.max(0,before+(a.dataset.a==='inc'?1:-1));var delta=p.quantity-before;if(delta)syncRecordStock(p,delta,'adjust');syncTouchStock(p);flags(p);save();inv()}};
 }
 
 /* ---------- sales history ---------- */
@@ -3735,7 +3771,7 @@ function edit(p){
     });
   };
   $('#f_c2').onclick=function(){d.close()};
-  if(!n)$('#f_x').onclick=function(){if(confirm(t('Delete "{name}"?',{name:p.name}))){syncDeleteTombstone('product',p);S.db.products=S.db.products.filter(function(x){return x.id!==p.id});S.db.productTags=S.db.productTags.filter(function(t){return t.productId!==p.id});delete S.imgs[p.imagePath];save();d.close();render()}};
+  if(!n)$('#f_x').onclick=function(){if(confirm(t('Delete "{name}"?',{name:p.name}))){syncEnsureOpeningEvents();syncRecordStock(Object.assign({},p,{quantity:0}),-syncInt(p.quantity,0),'delete');syncDeleteTombstone('product',p);S.db.products=S.db.products.filter(function(x){return x.id!==p.id});S.db.productTags=S.db.productTags.filter(function(t){return t.productId!==p.id});delete S.imgs[p.imagePath];save();d.close();render()}};
   $('#f_s').onclick=function(){
     var name=$('#f_n').value.trim(),code=$('#f_b').value.trim().toUpperCase();
     if(!name){toast(t('Name is required'));return}
@@ -3759,7 +3795,14 @@ function edit(p){
     if(catChanged)syncCatalogEdit('products',o,['name','barcode','priceCents','categoryId'].concat(newImg?['imageHash']:[]));
     /* A quantity change is stock, not catalogue. On a sub the rename above just left as a
        request and cleared the dirty flag; the count still has to travel on its own flag. */
-    if(stockChanged)syncTouchStock(o);
+    if(stockChanged){
+      if(n){
+        syncRecordStock(o,o.quantity,'opening');
+      }else{
+        syncRecordStock(o,o.quantity-before.quantity,'stocktake','','stocktake',p.stockSeq,p.stockAt||p.at);
+      }
+      syncTouchStock(o);
+    }
     save();d.close();render();toast(t('Saved'))};
   d.showModal();
 }
@@ -4286,16 +4329,18 @@ function addFakeData(cats,prods,sales){
       }
     }
   }
+  syncEnsureOpeningEvents();
   devUpdateCounts();
   save().then(function(){var root=$('#cfg_body');if(root)devView(root);toast(t('Fake data added'));hideBusy()},hideBusy);
 }
 function removeFakeData(){
   if(!confirm(t('Remove all fake data?')))return;
   showBusy(t('Removing fake data…'));
-  var fakeProductIds={};
-  S.db.products.forEach(function(p){if(isFakeProduct(p))fakeProductIds[p.id]=true});
+  var fakeProductIds={},fakeProductUuids={};
+  S.db.products.forEach(function(p){if(isFakeProduct(p)){fakeProductIds[p.id]=true;if(p.uuid)fakeProductUuids[p.uuid]=true}});
   S.db.categories=S.db.categories.filter(function(c){return !isFakeCategory(c)});
   S.db.products=S.db.products.filter(function(p){return !isFakeProduct(p)});
+  S.db.stockEvents=(S.db.stockEvents||[]).filter(function(e){return !fakeProductUuids[syncStr(e.productUuid)]});
   S.db.productTags=S.db.productTags.filter(function(t){return !fakeProductIds[t.productId]});
   S.db.orders=S.db.orders.filter(function(o){return !isFakeOrder(o)});
   S.db.sales=S.db.sales.filter(function(l){return !isFakeLine(l)});
@@ -4534,6 +4579,7 @@ function initLogo(){
    If they ever disagree, the fixtures win. The contract is docs/SYNC.md.
    Extracted and run in Node by sync-vectors/harness.mjs — keep it free of app globals. */
 var SYNC_VERSION=2;
+var SYNC_HUB_VERSION=3;
 var FMT_HUB='crummystock.hub',FMT_REV='crummystock.rev',FMT_SNAPSHOT='crummystock.snapshot';
 var SYNC_TOMBSTONE_AGE=400*86400000,SYNC_MAX_REVS=200,SYNC_PUSH_TRIES=6,SYNC_LOCK_AGE=60000;
 /* The ten collections a main rev can publish, each with the delete-kind name it answers to. */
@@ -4590,6 +4636,7 @@ function syncEmptyState(){
 function syncList(st,key){
   if(!st)st={};
   if(key==='stock')return st.stock||(st.stock=[]);
+  if(key==='stockEvents')return st.stockEvents||(st.stockEvents=[]);
   if(key==='requests')return st.requests||(st.requests=[]);
   if(key==='images')return st.images||(st.images=[]);
   if(key==='tombstones')return st.tombstones||(st.tombstones=[]);
@@ -4606,10 +4653,12 @@ function syncAllLists(st){
   SYNC_CATALOG_KEYS.forEach(function(k){out.push([k,syncList(st,k)])});
   out.push(['stock',syncList(st,'stock')],['requests',syncList(st,'requests')],['images',syncList(st,'images')],
     ['tombstones',syncList(st,'tombstones')],['orders',syncList(st,'orders')],['lines',syncList(st,'lines')]);
+  if(st.stockEvents)out.push(['stockEvents',st.stockEvents]);
   return out;
 }
 function syncListKind(key){
   if(key==='stock')return 'stock';
+  if(key==='stockEvents')return 'stockEvent';
   if(key==='orders')return 'order';
   if(key==='lines')return 'saleLine';
   if(key==='requests')return 'request';
@@ -4647,12 +4696,14 @@ function syncNormaliseState(st){
       if(key==='tombstones'&&!(syncStr(r.kind)&&syncStr(r.uuid)))continue;
       if(key==='images'&&!syncStr(r.hash))continue;
       if(key==='stock'&&!(syncStr(r.productUuid)&&syncStr(r.locationId)))continue;
+      if(key==='stockEvents'&&!(syncStr(r.productUuid)&&syncStr(r.poolId)))continue;
       syncNormaliseRow(r);
       keep.push(r);
     }
     rows.length=0;
     Array.prototype.push.apply(rows,keep);
   });
+  if(st.stockEvents&&!st.stockEvents.length)delete st.stockEvents;
   return st;
 }
 function syncCloneState(st){
@@ -4660,6 +4711,7 @@ function syncCloneState(st){
   if(!st)return out;
   SYNC_CATALOG_KEYS.forEach(function(k){out.catalog[k]=syncClone((st.catalog&&st.catalog[k])||[])});
   out.stock=syncClone(st.stock||[]);
+  if(st.stockEvents)out.stockEvents=syncClone(st.stockEvents);
   out.requests=syncClone(st.requests||[]);
   out.images=syncClone(st.images||[]);
   out.tombstones=syncClone(st.tombstones||[]);
@@ -4857,6 +4909,15 @@ function syncApplyOps(st,ops,rev){
     var at=syncNum(op.at==null?revAt:op.at);
     var kind=syncStr(op.kind),uuid=syncStr(op.uuid);
     if(op.op==='set'||(op.op==='add'&&kind!=='order'&&kind!=='line')){
+      if(kind==='stockEvent'){
+        var events=syncList(st,'stockEvents');
+        if(!uuid||syncFind(events,'stockEvents',uuid))return;
+        var ev=syncNormaliseRow(syncClone(op.fields||{}),at);
+        if(!syncStr(ev.productUuid)||!syncStr(ev.poolId))return;
+        ev.uuid=uuid;ev.seq=seq;ev.at=at;ev.dirty=0;
+        events.push(ev);
+        return;
+      }
       /* A sub cannot rewrite the catalogue, even if a malformed rev tries: its edits are requests. */
       if(syncStr(rev.kind)==='sub')return;
       var key=kind==='productTag'?'productTags':SYNC_KIND_NAME[kind];
@@ -5088,6 +5149,16 @@ function syncCollectRev(input){
       push({op:'set',kind:syncListKind(key),uuid:syncStr(row.uuid),at:syncNum(row.at),fields:fields},'catalog');
     });
   });
+  /* Shared ledger: one insert-if-absent event per movement. Its uuid is the replay guard. */
+  (st.stockEvents||[]).forEach(function(row){
+    if(!input.full&&!syncNum(row.dirty))return;
+    if(!syncStr(row.uuid))return;
+    push({op:'add',kind:'stockEvent',uuid:syncStr(row.uuid),at:syncNum(row.at),
+      fields:{productUuid:syncStr(row.productUuid),poolId:syncStr(row.poolId),delta:syncInt(row.delta,0),
+        reason:syncStr(row.reason),kind:syncStr(row.kind||'delta'),baseSeq:syncNum(row.baseSeq),
+        baseAt:syncNum(row.baseAt),deviceId:syncStr(row.deviceId),sourceUuid:syncStr(row.sourceUuid),
+        at:syncNum(row.at)}},'stock');
+  });
   /* Stock: an absolute count, and only ever this location's own (§6.11). */
   syncList(st,'stock').forEach(function(row){
     if(syncStr(row.locationId)!==syncStr(me.locationId))return;
@@ -5239,11 +5310,11 @@ function syncAssignIds(db,now,uuidFn){
    shop's records, and they must not ride along inside a backup zip to a phone. The token has
    its own record, matching the `stock-sync-auth` key named in docs/SYNC.md Â§10. */
 var SYNC_CFG_KEY='sync-cfg',SYNC_AUTH_KEY='stock-sync-auth',SYNC_DIR_KEY='stock-sync-dir',SYNC_BASE_KEY='sync-base',SYNC_BASE='https://api.github.com';
-var SYNC={cfg:null,dir:null,busy:false,progress:'',error:'',report:null,lastMerge:null,log:[],bootPrompted:false,hubOnly:null,base:null,baseMerged:null};
+var SYNC={cfg:null,dir:null,busy:false,progress:'',error:'',report:null,lastMerge:null,log:[],bootPrompted:false,hubOnly:null,base:null,baseMerged:null,poolJoin:null,migratedPoolId:null};
 function syncDefaultCfg(){
   return {enabled:false,transport:'github',repo:'',branch:'main',prefix:'stock-sync',token:'',
     folderName:'',deviceId:'',locationId:'',hubId:'',role:'main',locationName:'',deviceName:'',
-    photos:true,checkOnOpen:true,lastSeq:0,lastSyncAt:0};
+    stockPoolId:'',photos:true,checkOnOpen:true,lastSeq:0,lastSyncAt:0};
 }
 function syncCfg(){if(!SYNC.cfg)SYNC.cfg=syncDefaultCfg();return SYNC.cfg}
 function syncSaveCfg(){
@@ -5302,9 +5373,11 @@ function syncEnsureIdentity(){
   if(!syncIsDeviceId(cfg.locationId)){cfg.locationId='loc-'+syncRandomUuid().replace(/-/g,'').slice(0,8);touched=true}
   if(!cfg.locationName){cfg.locationName=t('Main shop');touched=true}
   if(!cfg.deviceName){cfg.deviceName=t('This computer');touched=true}
+  if(!cfg.stockPoolId){cfg.stockPoolId=cfg.locationId;touched=true}
   if(touched&&typeof kv==='function')syncSaveCfg();
   return cfg;
 }
+function syncPoolId(){var c=syncCfg();return syncStr(c.stockPoolId||c.locationId||'local')}
 function syncIsDeviceId(s){return /^(dev|loc)-[0-9a-f]{8,12}$/.test(String(s||''))}
 function syncIsMain(){return syncCfg().role==='main'}
 
@@ -5329,6 +5402,35 @@ function syncTouchStock(rec){
   rec.stockAt=Date.now();
   rec.stockDirty=1;
   return rec;
+}
+/* Appends one signed movement. If the product has no history yet, the quantity before this
+   movement is written as its opening balance first, which keeps the ledger complete even when
+   the boot migration has not run yet. */
+function syncRecordStock(product,delta,reason,sourceUuid,kind,baseSeq,baseAt){
+  if(!product||!syncStr(product.uuid)||!delta)return null;
+  var db=syncEnsureArrays(S.db),pool=syncPoolId(),now=Date.now();
+  var has=db.stockEvents.some(function(e){return syncStr(e.productUuid)===syncStr(product.uuid)});
+  if(!has){
+    var before=syncInt(product.quantity,0)-delta;
+    if(before){
+      db.stockEvents.push({uuid:syncRandomUuid(),productUuid:syncStr(product.uuid),poolId:pool,delta:before,
+        reason:'opening',kind:'delta',baseSeq:0,baseAt:0,deviceId:syncCfg().deviceId,sourceUuid:'',
+        at:now,seq:0,dirty:1,conflicted:0});
+    }
+  }
+  var ev={uuid:syncRandomUuid(),productUuid:syncStr(product.uuid),poolId:pool,delta:syncInt(delta,0),
+    reason:reason||'adjust',kind:kind||'delta',baseSeq:syncNum(baseSeq),baseAt:syncNum(baseAt),
+    deviceId:syncCfg().deviceId,sourceUuid:syncStr(sourceUuid),at:now,seq:0,dirty:1,conflicted:0};
+  db.stockEvents.push(ev);
+  return ev;
+}
+function syncStockDelta(product,delta,reason,sourceUuid){
+  if(!product||!delta)return product;
+  product.quantity=syncInt(product.quantity,0)+syncInt(delta,0);
+  flags(product);
+  syncTouchStock(product);
+  syncRecordStock(product,delta,reason,sourceUuid);
+  return product;
 }
 var SYNC_FIELDS={products:['name','barcode','priceCents','categoryId'],categories:['name'],tags:['name'],
   promos:['name','kind','discountType','discountFixedCents','discountPercentBasisPoints','enabled','startsAt','endsAt','thresholdQuantity']};
@@ -5397,8 +5499,24 @@ function syncEnsureArrays(db){
   db=db||S.db||{};
   SYNC_CATALOG_DB.forEach(function(k){if(!Array.isArray(db[k]))db[k]=[]});
   ['orders','sales','saleLines','legacySales','productTags'].forEach(function(k){if(!Array.isArray(db[k]))db[k]=[]});
-  ['syncTombstones','locationStock','syncRequests','syncLocations','syncApplied','syncImages'].forEach(function(k){if(!Array.isArray(db[k]))db[k]=[]});
+  ['syncTombstones','locationStock','syncRequests','syncLocations','syncApplied','syncImages','stockEvents'].forEach(function(k){if(!Array.isArray(db[k]))db[k]=[]});
   return db;
+}
+/* One opening event per product that predates the shared-stock ledger. Idempotent: a product
+   that already has any event keeps its history. */
+function syncEnsureOpeningEvents(){
+  if(!S.db)return 0;
+  var db=syncEnsureArrays(S.db),seen={},added=0,pool=syncPoolId(),now=Date.now();
+  db.stockEvents.forEach(function(e){if(syncStr(e.productUuid))seen[syncStr(e.productUuid)]=1});
+  db.products.forEach(function(p){
+    var qty=syncInt(p.quantity,0);
+    if(!syncStr(p.uuid)||seen[syncStr(p.uuid)]||!qty)return;
+    db.stockEvents.push({uuid:syncRandomUuid(),productUuid:syncStr(p.uuid),poolId:pool,delta:qty,
+      reason:'opening',kind:'delta',baseSeq:0,baseAt:0,deviceId:syncCfg().deviceId,sourceUuid:'',
+      at:now,seq:0,dirty:1,conflicted:0});
+    seen[syncStr(p.uuid)]=1;added++;
+  });
+  return added;
 }
 /* Give every legacy row an identity once. Idempotent: the shop is never renumbered, and a
    record that already has a uuid keeps it until the day it is deleted. */
@@ -5411,7 +5529,7 @@ function syncMigrate(){
   S.db.products.forEach(function(p){
     if(p.stockDirty==null)p.stockDirty=syncNum(p.stockSeq)===0?1:0;
   });
-  return added;
+  return added+syncEnsureOpeningEvents();
 }
 /* A sub cannot publish catalog rows, so a dirty row left by the migration (a shop that existed
    before sync was switched on) would be dropped by collect and stay dirty forever. Turn each one
@@ -5486,7 +5604,7 @@ function syncLocalState(){
   db.products.forEach(function(p){
     st.catalog.products.push({uuid:p.uuid,at:p.at,dirty:p.dirty,syncSeq:syncNum(p.syncSeq),name:p.name,
       barcode:p.barcode,priceCents:syncNum(p.priceCents),categoryUuid:syncCatUuid('category',p.categoryId),
-      imageHash:syncStr(p.imageHash),quantitySnapshot:syncInt(p.quantity,0)});
+      imageHash:syncStr(p.imageHash)});
   });
   db.productTags.forEach(function(l){
     st.catalog.productTags.push({uuid:syncCatUuid('product',l.productId)+'|'+syncCatUuid('tag',l.tagId),
@@ -5504,6 +5622,15 @@ function syncLocalState(){
   ['providers','materials','materialEntries','materialEntryLines','productMaterials'].forEach(function(k){
     (db[k]||[]).forEach(function(r){put(st.catalog[k],r)});
   });
+  if(db.stockEvents&&db.stockEvents.length){
+    st.stockEvents=db.stockEvents.map(function(e){
+      return {uuid:syncStr(e.uuid),productUuid:syncStr(e.productUuid),poolId:syncStr(e.poolId),
+        delta:syncInt(e.delta,0),reason:syncStr(e.reason),kind:syncStr(e.kind||'delta'),
+        baseSeq:syncNum(e.baseSeq),baseAt:syncNum(e.baseAt),deviceId:syncStr(e.deviceId),
+        sourceUuid:syncStr(e.sourceUuid),at:syncNum(e.at),seq:syncNum(e.seq),
+        dirty:syncNum(e.dirty)?1:0,conflicted:syncNum(e.conflicted)?1:0};
+    });
+  }
   (db.locationStock||[]).forEach(function(r){
     st.stock.push({productUuid:r.productUuid,locationId:r.locationId,quantity:syncInt(r.quantity,0),
       at:syncNum(r.at),seq:syncNum(r.seq),reason:syncStr(r.reason),dirty:0});
@@ -5544,6 +5671,75 @@ function syncOrderByCode(code){
 }
 /* The merged state already contains this device's protected pending work, so applying it is a
    plain diff: update what is here, add what is new, drop what the tombstones hid. */
+/* Shared-stock ledger arithmetic. Mirrors the Android StockLedger: ordered by revision, one
+   application per uuid, stocktakes refused when anything later changed the same product. */
+function syncStocktakeStale(event,all){
+  if(syncStr(event.kind)!=='stocktake')return false;
+  return all.some(function(other){
+    return syncStr(other.uuid)!==syncStr(event.uuid) &&
+      syncStr(other.productUuid)===syncStr(event.productUuid) &&
+      !syncNum(other.conflicted) &&
+      syncStr(other.reason)!=='opening' && syncStr(other.reason)!=='migration' &&
+      (syncNum(other.seq)>syncNum(event.baseSeq) ||
+       (syncNum(other.seq)===0 && syncNum(other.at)>syncNum(event.baseAt)));
+  });
+}
+function syncStockLedger(events){
+  var ordered=events.slice().sort(function(a,b){
+    var d=syncNum(a.seq)-syncNum(b.seq);if(d)return d;
+    d=syncNum(a.at)-syncNum(b.at);if(d)return d;
+    return syncStr(a.uuid)<syncStr(b.uuid)?-1:syncStr(a.uuid)>syncStr(b.uuid)?1:0;
+  });
+  var seen={},applied=[],conflicts=[],quantity=0;
+  ordered.forEach(function(e){
+    var uuid=syncStr(e.uuid);if(!uuid||seen[uuid])return;seen[uuid]=1;
+    if(syncNum(e.conflicted))return;
+    if(syncStocktakeStale(e,ordered)){conflicts.push(e);return}
+    quantity+=syncInt(e.delta,0);applied.push(e);
+  });
+  return {quantity:quantity,applied:applied,conflicts:conflicts};
+}
+function syncApplyStockEvents(st){
+  var incoming=st&&st.stockEvents?st.stockEvents:null;
+  if(!incoming||!incoming.length)return;
+  var db=syncEnsureArrays(S.db),byUuid={};
+  db.stockEvents.forEach(function(e){byUuid[syncStr(e.uuid)]=e});
+  incoming.forEach(function(raw){
+    if(!raw||typeof raw!=='object')return;
+    var uuid=syncStr(raw.uuid),productUuid=syncStr(raw.productUuid),poolId=syncStr(raw.poolId);
+    if(!uuid||!productUuid||!poolId)return;
+    var cur=byUuid[uuid];
+    if(cur){
+      if(syncNum(raw.conflicted)&&!syncNum(cur.conflicted))cur.conflicted=1;
+      return;
+    }
+    var row={uuid:uuid,productUuid:productUuid,poolId:poolId,delta:syncInt(raw.delta,0),
+      reason:syncStr(raw.reason),kind:syncStr(raw.kind||'delta'),baseSeq:syncNum(raw.baseSeq),
+      baseAt:syncNum(raw.baseAt),deviceId:syncStr(raw.deviceId),sourceUuid:syncStr(raw.sourceUuid),
+      at:syncNum(raw.at),seq:syncNum(raw.seq),dirty:syncNum(raw.dirty)?1:0,
+      conflicted:syncNum(raw.conflicted)?1:0};
+    db.stockEvents.push(row);byUuid[uuid]=row;
+  });
+  var groups={};
+  db.stockEvents.forEach(function(e){
+    if(syncNum(e.conflicted))return;
+    var pid=syncStr(e.productUuid);if(!pid)return;
+    (groups[pid]=groups[pid]||[]).push(e);
+  });
+  Object.keys(groups).forEach(function(pid){
+    var product=(db.products||[]).filter(function(p){return syncStr(p.uuid)===pid})[0];
+    if(!product)return;
+    var result=syncStockLedger(groups[pid]);
+    result.conflicts.forEach(function(c){var row=byUuid[syncStr(c.uuid)];if(row)row.conflicted=1});
+    product.quantity=result.quantity;
+    product.stockDirty=0;
+    var at=0,seq=0;
+    groups[pid].forEach(function(e){at=Math.max(at,syncNum(e.at));seq=Math.max(seq,syncNum(e.seq))});
+    product.stockAt=Math.max(syncNum(product.stockAt),at);
+    product.stockSeq=Math.max(syncNum(product.stockSeq),seq);
+    if(typeof flags==='function')flags(product);
+  });
+}
 function syncApplyState(st,hub){
   var db=syncEnsureArrays(S.db),me=syncEnsureIdentity(),n={added:0,updated:0,removed:0,stock:0,sales:0};
   function have(arr,uuid){return (uuid||'')&&arr.filter(function(x){return syncStr(x.uuid)===syncStr(uuid)})[0]||null}
@@ -5700,6 +5896,7 @@ function syncApplyState(st,hub){
   db.syncImages=st.images.map(function(i){
     return {hash:syncStr(i.hash),ext:syncStr(i.ext||'jpg'),bytes:syncInt(i.bytes,0),at:syncNum(i.at),seq:syncNum(i.seq),dirty:syncNum(i.dirty)};
   });
+  syncApplyStockEvents(st);
   if(hub&&Array.isArray(hub.locations))db.syncLocations=hub.locations.map(function(l){
     return {locationId:l.locationId,name:l.name,role:l.role,deviceId:syncStr(l.deviceId||''),lastSeenAt:syncNum(l.lastSeenAt),note:syncStr(l.note||'')};
   });
@@ -5709,6 +5906,20 @@ function syncApplyState(st,hub){
 function syncDirtyCount(st){
   var n=0;
   syncAllLists(st).forEach(function(p){p[1].forEach(function(r){if(syncNum(r.dirty))n++})});
+  return n;
+}
+/* A cheap "is anything waiting?" read for screens redrawn on every keystroke, such as the
+   inventory search. It counts the dirty flag on the stored rows instead of rebuilding the whole
+   sync state first; the Sync panel still uses syncDirtyCount() for its exact number. */
+function syncQuickDirtyCount(){
+  var db=S.db||{},n=0;
+  var rows=function(k){return Array.isArray(db[k])?db[k]:[]};
+  ['categories','tags','promos','providers','materials','materialEntries','materialEntryLines',
+   'productMaterials','productTags','orders','sales','saleLines','legacySales','syncRequests',
+   'syncTombstones','syncImages','stockEvents'].forEach(function(k){
+    rows(k).forEach(function(r){if(r&&syncNum(r.dirty))n++});
+  });
+  rows('products').forEach(function(p){if(p&&(syncNum(p.dirty)||syncNum(p.stockDirty)))n++});
   return n;
 }
 
@@ -6114,7 +6325,7 @@ function syncHubConfigured(){var c=syncCfg();return c.transport==='folder'?!!(c.
 function syncCheckHub(h){
   if(!h||typeof h!=='object')throw new Error(t('The hub file is not valid JSON.'));
   if(h.format!==FMT_HUB)throw new Error(t('That folder or repository is not a Crummy Stock hub.'));
-  if(syncNum(h.version)>SYNC_VERSION)throw new Error(t('The hub was written by a newer version of the app. Update this app before syncing.'));
+  if(syncNum(h.version)>SYNC_HUB_VERSION)throw new Error(t('The hub was written by a newer version of the app. Update this app before syncing.'));
   if(syncCfg().hubId&&syncStr(h.hubId)!==syncStr(syncCfg().hubId))
     throw new Error(t('The hub identity changed. Check that you opened the right repository or folder.'));
 }
@@ -6128,7 +6339,112 @@ function syncAdoptHub(h){
     var role=syncStr(h.mainLocation)===syncStr(cfg.locationId)?'main':'sub';
     if(cfg.role!==role){cfg.role=role;changed=true}
   }
+  var pool=syncStr(h.stockPoolId);
+  if(pool){
+    var events=S.db&&S.db.stockEvents?S.db.stockEvents:[];
+    if(!events.length){if(cfg.stockPoolId!==pool){cfg.stockPoolId=pool;changed=true}SYNC.poolJoin=null}
+    else if(events.every(function(e){return syncStr(e.poolId)===pool})){
+      if(cfg.stockPoolId!==pool){cfg.stockPoolId=pool;changed=true}
+      SYNC.poolJoin=null;
+    }else{
+      SYNC.poolJoin={hubPoolId:pool,localEventCount:events.length};
+    }
+  }
   if(changed)syncSaveCfg();
+}
+/* Pure sum used by the v2 -> one-pool migration. Main's live count replaces its hub row, while
+   other locations keep the hub's last known count. */
+function syncSharedOpeningBalances(remote,local,ownLocation){
+  var sums={},ownQty={};
+  function add(pid,qty){if(!pid)return;sums[pid]=(sums[pid]||0)+syncInt(qty,0)}
+  (local&&local.stock||[]).forEach(function(r){
+    if(syncStr(r.locationId)!==syncStr(ownLocation))return;
+    var pid=syncStr(r.productUuid);if(pid)ownQty[pid]=syncInt(r.quantity,0);
+  });
+  (remote&&remote.stock||[]).forEach(function(r){
+    var pid=syncStr(r.productUuid),loc=syncStr(r.locationId);
+    if(loc===syncStr(ownLocation)&&ownQty[pid]!=null)return;
+    add(pid,r.quantity);
+  });
+  Object.keys(ownQty).forEach(function(pid){add(pid,ownQty[pid])});
+  return sums;
+}
+function syncMigrateHubToPool(hub,remote,local,now){
+  var cfg=syncCfg();
+  if(!hub||cfg.role!=='main'||syncStr(hub.stockPoolId))return false;
+  var pool='pool-'+syncStr(hub.hubId).slice(0,8);
+  if(pool==='pool-')pool='pool-shared';
+  var sums=syncSharedOpeningBalances(remote,local,cfg.locationId);
+  var db=syncEnsureArrays(S.db);
+  db.stockEvents=[];
+  Object.keys(sums).forEach(function(pid){
+    var q=sums[pid];if(!q)return;
+    db.stockEvents.push({uuid:syncRandomUuid(),productUuid:pid,poolId:pool,delta:q,reason:'migration',
+      kind:'delta',baseSeq:0,baseAt:0,deviceId:cfg.deviceId,sourceUuid:'',at:now,seq:0,dirty:1,conflicted:0});
+  });
+  cfg.stockPoolId=pool;
+  SYNC.migratedPoolId=pool;
+  SYNC.poolJoin=null;
+  return true;
+}
+/* A v2 branch that meets a hub already converted to one pool has no ledger yet. Main's sum
+   already included this location's last known hub row, so only the difference between the live
+   count and that row is new; record it once or the first pull would erase unsynced movements. */
+function syncSeedLocalStock(hub,remote,local,now){
+  var cfg=syncCfg(),pool=syncStr(hub&&hub.stockPoolId);
+  if(!pool)return false;
+  var db=syncEnsureArrays(S.db);
+  if(db.stockEvents.length)return false;
+  var hubQty={},localQty={},own=syncStr(cfg.locationId),added=false;
+  (remote&&remote.stock||[]).forEach(function(r){
+    if(syncStr(r.locationId)===own)hubQty[syncStr(r.productUuid)]=syncInt(r.quantity,0);
+  });
+  (local&&local.stock||[]).forEach(function(r){
+    if(syncStr(r.locationId)===own)localQty[syncStr(r.productUuid)]=syncInt(r.quantity,0);
+  });
+  Object.keys(localQty).forEach(function(pid){
+    var delta=localQty[pid]-(hubQty[pid]||0);
+    if(!pid||!delta)return;
+    db.stockEvents.push({uuid:syncRandomUuid(),productUuid:pid,poolId:pool,delta:delta,
+      reason:'migration',kind:'delta',baseSeq:0,baseAt:0,deviceId:cfg.deviceId,sourceUuid:'',
+      at:now,seq:0,dirty:1,conflicted:0});
+    added=true;
+  });
+  if(added){cfg.stockPoolId=pool;syncSaveCfg()}
+  return added;
+}
+function syncPoolJoinAdd(){
+  var join=SYNC.poolJoin;if(!join)return;
+  var db=syncEnsureArrays(S.db),sums={},now=Date.now();
+  db.stockEvents.forEach(function(e){
+    if(syncNum(e.conflicted))return;
+    var pid=syncStr(e.productUuid);if(!pid)return;
+    sums[pid]=(sums[pid]||0)+syncInt(e.delta,0);
+  });
+  db.stockEvents=[];
+  Object.keys(sums).forEach(function(pid){
+    var q=sums[pid];if(!q)return;
+    db.stockEvents.push({uuid:syncRandomUuid(),productUuid:pid,poolId:join.hubPoolId,delta:q,
+      reason:'join-add',kind:'delta',baseSeq:0,baseAt:0,deviceId:syncCfg().deviceId,sourceUuid:'',
+      at:now,seq:0,dirty:1,conflicted:0});
+  });
+  syncCfg().stockPoolId=join.hubPoolId;
+  SYNC.poolJoin=null;
+  syncSaveCfg();
+  save().then(function(){syncRun('sync')});
+}
+function syncPoolJoinReplace(){
+  var join=SYNC.poolJoin;if(!join)return;
+  syncEnsureArrays(S.db).stockEvents=[];
+  syncCfg().stockPoolId=join.hubPoolId;
+  SYNC.poolJoin=null;
+  syncSaveCfg();
+  save().then(function(){syncRun('sync')});
+}
+function syncPoolJoinCancel(){
+  SYNC.poolJoin=null;
+  if(S.tab==='config'&&S.cfg==='sync')config();
+  else syncView();
 }
 function syncReadHub(tr,ctx){
   var path=syncPath('hub.json');
@@ -6151,7 +6467,7 @@ function syncCheckRev(rev,entry,prev){
 }
 function syncCheckSnapshot(snap){
   if(snap.format!==FMT_SNAPSHOT)throw new Error(t('A snapshot file has an unknown format.'));
-  if(syncNum(snap.version)>SYNC_VERSION)throw new Error(t('A snapshot was written by a newer version of the app.'));
+  if(syncNum(snap.version)>SYNC_HUB_VERSION)throw new Error(t('A snapshot was written by a newer version of the app.'));
 }
 /* Pull never writes to the hub. It reads the manifest, the snapshot it names and every rev after
    the last applied one, merges them together with this device's own unpushed rows, and only then
@@ -6161,6 +6477,7 @@ function syncPullOnce(tr,ctx){
   return syncReadHub(tr,ctx).then(function(hub){
     if(!hub){SYNC.hubOnly=null;return {hub:null,skipped:true,revs:0,conflicts:[]};}
     syncAdoptHub(hub);
+    if(SYNC.poolJoin)throw new Error(t('This device has local stock. Choose how to join the shared pool.'));
     var snapP=Promise.resolve(null);
     if(hub.snapshotPath&&syncNum(hub.snapshotSeq)>floor){
       snapP=tr.impl.readText(syncPath(hub.snapshotPath),ctx).then(function(txt){
@@ -6191,6 +6508,8 @@ function syncPullOnce(tr,ctx){
         /* What the hub believes without this device's unpushed work: the base mirror plus the
            pulled revs, never an empty state. A push diffs against this. */
         var remote=syncMerge({hub:hub,ctx:mergeCtx,snapshot:baseSnap,revs:revs,local:null}).state;
+        if(syncMigrateHubToPool(hub,remote,localState,now))localState=syncLocalState();
+        else if(syncSeedLocalStock(hub,remote,localState,now))localState=syncLocalState();
         var res=syncMerge({hub:hub,ctx:mergeCtx,snapshot:baseSnap,revs:revs,local:localState,base:SYNC.base});
         SYNC.hubOnly=remote;
         syncApplyState(res.state,hub);
@@ -6248,10 +6567,10 @@ function syncDeviceRow(cfg,now,seq){
 function syncNewHub(cfg,now){
   if(cfg.role!=='main')
     throw new Error(t('The first device to sync must be the main inventory. Set this device to main, sync once, then add the others.'));
-  return {format:FMT_HUB,version:SYNC_VERSION,
+  return {format:FMT_HUB,version:SYNC_HUB_VERSION,
     hubId:'hub-'+syncRandomUuid().replace(/-/g,'').slice(0,8),
     createdAt:now,updatedAt:now,updatedBy:cfg.deviceId,seq:0,head:'',snapshotSeq:0,snapshotPath:'',
-    catalogOwner:cfg.deviceId,mainLocation:cfg.locationId,
+    catalogOwner:cfg.deviceId,mainLocation:cfg.locationId,stockPoolId:syncPoolId(),
     locations:[syncLocationRow(cfg,now)],devices:[syncDeviceRow(cfg,now,0)],revs:[]};
 }
 function syncHubAdvance(hub,rev,cfg,now){
@@ -6272,7 +6591,7 @@ function syncHubAdvance(hub,rev,cfg,now){
   return h;
 }
 function syncSnapshotFile(st,hub,cfg,now){
-  var out={format:FMT_SNAPSHOT,version:SYNC_VERSION,hubId:hub.hubId,seq:syncNum(hub.seq),at:now,
+  var out={format:FMT_SNAPSHOT,version:syncNum(hub.version)||SYNC_VERSION,hubId:hub.hubId,seq:syncNum(hub.seq),at:now,
     deviceId:cfg.deviceId,catalog:{},stock:[],sales:{orders:[],lines:[]},requests:[],images:[],tombstones:[]};
   SYNC_CATALOG_KEYS.forEach(function(key){
     out.catalog[key]=(st.catalog[key]||[]).map(function(r){
@@ -6280,6 +6599,9 @@ function syncSnapshotFile(st,hub,cfg,now){
     });
   });
   out.stock=st.stock.map(function(r){var o=JSON.parse(JSON.stringify(r));delete o.dirty;return o});
+  if(st.stockEvents&&st.stockEvents.length){
+    out.stockEvents=st.stockEvents.map(function(r){var o=JSON.parse(JSON.stringify(r));delete o.dirty;return o});
+  }
   out.sales={orders:st.sales.orders.map(function(r){var o=JSON.parse(JSON.stringify(r));delete o.dirty;delete o.syncSeq;return o}),
     lines:st.sales.lines.map(function(r){var o=JSON.parse(JSON.stringify(r));delete o.dirty;delete o.syncSeq;return o})};
   out.requests=st.requests.map(function(r){var o=JSON.parse(JSON.stringify(r));delete o.dirty;delete o.syncSeq;return o});
@@ -6321,6 +6643,11 @@ function syncClearDirty(rev,hub){
           var r=clear(key,uuid,seq)||clear(kind==='order'?'orders':'sales',uuid,seq)||
             clear('sales',uuid,seq)||clear('legacySales',uuid,seq);
           if(r){r.dirty=0;if(r.syncSeq!==undefined)r.syncSeq=seq}
+          return;
+        }
+        if(kind==='stockEvent'){
+          var ev=(db.stockEvents||[]).filter(function(x){return syncStr(x.uuid)===uuid})[0];
+          if(ev){ev.dirty=0;ev.seq=seq}
           return;
         }
         var table=tableOf[kind];
@@ -6431,7 +6758,19 @@ function syncPushOnce(tr,ctx,full){
       if(!rev.ops.length||!total)rev=null;
     }
     if(!rev){
-      if(!isNewHub)return {rev:null,hub:hub,changes:null};
+      if(!isNewHub){
+        if(SYNC.migratedPoolId){
+          var migrated=JSON.parse(JSON.stringify(hub));
+          migrated.version=SYNC_HUB_VERSION;migrated.stockPoolId=SYNC.migratedPoolId;
+          migrated.updatedAt=now;migrated.updatedBy=cfg.deviceId;
+          return tr.impl.commit(ctx,[],JSON.stringify(migrated,null,2),'Migrate sync hub').then(function(){
+            cfg.lastSeq=syncNum(migrated.seq);cfg.lastSyncAt=now;cfg.hubId=syncStr(migrated.hubId);
+            SYNC.migratedPoolId=null;syncSaveCfg();
+            return save().then(function(){return {rev:null,hub:migrated,changes:null}});
+          });
+        }
+        return {rev:null,hub:hub,changes:null};
+      }
       /* First sync of an empty shop still creates the hub, so the next device can join and
          the hub does not stay empty just because this device had no rows to send yet. */
       return tr.impl.commit(ctx,[],JSON.stringify(hub,null,2),'Create sync hub').then(function(){
@@ -6441,6 +6780,10 @@ function syncPushOnce(tr,ctx,full){
       });
     }
     var next=syncHubAdvance(hub,rev,cfg,now);
+    if(SYNC.migratedPoolId){
+      next.version=SYNC_HUB_VERSION;
+      next.stockPoolId=SYNC.migratedPoolId;
+    }
     var files=[{path:syncPath(syncRevPath(rev.seq,cfg.deviceId)),text:JSON.stringify(rev,null,2)}].concat(syncBlobFiles(rev));
     if(next.compact){
       var snap=syncSnapshotFile(st,next,cfg,now);
@@ -6450,6 +6793,7 @@ function syncPushOnce(tr,ctx,full){
     var hubText=JSON.stringify(next,null,2);
     return tr.impl.commit(ctx,files,hubText,t('Sync from {name}',{name:cfg.locationName||cfg.deviceId})).then(function(){
       syncClearDirty(rev,hub);
+      SYNC.migratedPoolId=null;
       cfg.lastSeq=syncNum(next.seq);cfg.lastSyncAt=now;cfg.hubId=next.hubId;
       /* The edits just pushed are on the hub now, so the base advances with them; anything
          still dirty (not collected) stays behind it and is offered again next time. */
@@ -6516,7 +6860,14 @@ function syncRun(mode){
     toast(SYNC.lastMessage);
     syncRerender();if(S.cfg!=='sync')render();
   }).catch(function(e){
-    SYNC.busy=false;SYNC.error=(e&&e.message)||String(e);
+    SYNC.busy=false;
+    if(SYNC.poolJoin){
+      SYNC.error='';syncProgress('');
+      if(S.cfg==='sync')syncView();
+      else {S.tab='config';S.cfg='sync';render()}
+      return;
+    }
+    SYNC.error=(e&&e.message)||String(e);
     syncProgress('');
     toast(t('Sync failed: {msg}',{msg:SYNC.error}));
     syncRerender();
@@ -6588,6 +6939,62 @@ function syncLooksLikeHub(){
   var cfg=syncCfg();
   return !!(cfg.hubId||syncNum(cfg.lastSeq));
 }
+function syncStatusState(cfg,dirty){
+  var hasHub=cfg.transport==='folder'?(!!(cfg.folderName||SYNC.dir)):!!syncStr(cfg.repo);
+  if(SYNC.busy){
+    return {health:'busy',icon:'⟳',title:t('Syncing'),detail:SYNC.progress||t('Contacting the hub…'),
+      color:'#1565C0',background:'rgba(21,101,192,.12)',border:'rgba(21,101,192,.35)'};
+  }
+  if(SYNC.error){
+    return {health:'error',icon:'✕',title:t('Sync failed'),detail:t('Check the connection and try again.'),
+      color:'#B3261E',background:'rgba(179,38,30,.12)',border:'rgba(179,38,30,.35)'};
+  }
+  if(!cfg.enabled){
+    return {health:'off',icon:'☁',title:t('Sync off'),detail:t('Turn on sync to keep devices together.'),
+      color:'#5F6368',background:'rgba(95,99,104,.12)',border:'rgba(95,99,104,.35)'};
+  }
+  if(!hasHub){
+    return {health:'setup',icon:'⚙',title:t('Finish setup'),detail:t('Choose a hub below.'),
+      color:'#B26A00',background:'rgba(178,106,0,.12)',border:'rgba(178,106,0,.35)'};
+  }
+  if(!syncNum(cfg.lastSyncAt)){
+    return {health:'never',icon:'☁',title:t('Never synced'),detail:t('This device has never synced.'),
+      color:'#5F6368',background:'rgba(95,99,104,.12)',border:'rgba(95,99,104,.35)'};
+  }
+  if(dirty>0){
+    return {health:'pending',icon:'↑',title:t('Changes waiting'),detail:t('{n} changes waiting',{n:dirty}),
+      color:'#B26A00',background:'rgba(178,106,0,.12)',border:'rgba(178,106,0,.35)'};
+  }
+  if(Date.now()-syncNum(cfg.lastSyncAt)>24*60*60*1000){
+    return {health:'stale',icon:'⏱',title:t('Check for changes'),detail:t('No sync in over 24 hours.'),
+      color:'#B26A00',background:'rgba(178,106,0,.12)',border:'rgba(178,106,0,.35)'};
+  }
+  return {health:'ok',icon:'✓',title:t('Up to date'),detail:t('Nothing here is waiting to sync.'),
+    color:'#2E7D32',background:'rgba(46,125,50,.12)',border:'rgba(46,125,50,.35)'};
+}
+function syncStatusBadge(cfg,dirty){
+  var s=syncStatusState(cfg,dirty);
+  return '<div class="syncStatus" data-health="'+s.health+'" style="display:flex;align-items:center;gap:10px;padding:11px 13px;border-radius:14px;border:1px solid '+s.border+';background:'+s.background+';margin:10px 0">'+
+    '<span aria-hidden="true" style="font-size:20px;line-height:1;color:'+s.color+'">'+s.icon+'</span>'+
+    '<span><b style="color:'+s.color+'">'+esc(s.title)+'</b><br><span class="mut">'+esc(s.detail)+'</span></span></div>';
+}
+function syncStatusChipHtml(s,id){
+  return '<button '+(id?'id="'+id+'" ':'')+'type="button" class="syncChip" title="'+esc(s.detail)+'" '+
+    'style="display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:999px;border:1px solid '+s.border+';background:'+s.background+';color:'+s.color+';font:inherit;font-size:13px;font-weight:600;cursor:pointer;max-width:100%;white-space:normal;text-align:left">'+
+    '<span aria-hidden="true" style="font-size:15px;line-height:1;color:'+s.color+'">'+s.icon+'</span>'+esc(s.title)+'</button>';
+}
+function syncStatusChip(cfg,dirty,id){
+  return syncStatusChipHtml(syncStatusState(cfg,dirty),id);
+}
+/* The inventory shortcut only appears when a sync can actually help: a local change waiting, an
+   old success, a previous failure, or a hub this device has never contacted. Off/setup states
+   deliberately get no button because pressing it would only report that sync is not configured. */
+function syncStatusAction(s){
+  var cfg=syncCfg();
+  if(!cfg.enabled||!syncHubConfigured())return '';
+  if(['pending','stale','error','never'].indexOf(s.health)<0)return '';
+  return '<button class="hi" id="inv_sync_now">'+t('Sync now')+'</button>';
+}
 function syncView(root){
   root=root||$('#main');
   syncEnsureArrays(S.db);
@@ -6611,7 +7018,24 @@ function syncView(root){
   var last=cfg.lastSyncAt?t('Last sync: {when}',{when:syncAgo(cfg.lastSyncAt)}):t('This device has never synced.');
   var summary=SYNC.lastMessage?'<p class="mut">'+esc(SYNC.lastMessage)+'</p>':'';
   var photoWarning=!cfg.photos?'<p class="mut">'+t('Photos are not synced. Products keep their names and prices, but a photo taken on one device stays there.')+'</p>':'';
-  root.innerHTML='<h2>'+t('Sync')+'</h2>'+
+  var syncBadge=syncStatusBadge(cfg,dirty);
+  var stockConflictCount=(S.db.stockEvents||[]).filter(function(e){return syncNum(e.conflicted)}).length;
+  var oversoldCount=(S.db.products||[]).filter(function(p){return syncInt(p.quantity,0)<0}).length;
+  var stockConflictNote=stockConflictCount
+    ? '<div class="note" style="border-color:#b33">'+esc(t('{n} stocktake count(s) need a recount.',{n:stockConflictCount}))+'</div>'
+    : '';
+  var oversoldNote=oversoldCount
+    ? '<div class="note" style="border-color:#b33">'+esc(t('{n} product(s) are oversold.',{n:oversoldCount}))+'</div>'
+    : '';
+  var joinHtml='';
+  if(SYNC.poolJoin){
+    joinHtml='<div class="note" style="border-color:#b26a00"><b>'+t('Join shared stock')+'</b><br>'+
+      t('This device already has its own stock. Add those units to the hub\'s shared pool, or replace them with the hub\'s quantity?')+
+      '<div class="bar"><button id="sy_join_add">'+t('Add my stock')+'</button>'+
+      '<button id="sy_join_replace">'+t('Use hub stock')+'</button>'+
+      '<button class="alt" id="sy_join_cancel">'+t('Cancel')+'</button></div></div>';
+  }
+  root.innerHTML='<h2>'+t('Sync')+'</h2>'+joinHtml+syncBadge+stockConflictNote+oversoldNote+
     '<div class="note"><b>'+t('Private by design.')+'</b> '+t('Sync moves the shop between your own devices through a private GitHub repository or a folder you choose. There is no account, no telemetry and no background job: nothing leaves this computer until you press a button.')+'</div>'+
     '<div class="row"><span class="g"><b>'+t('Sync is {state}',{state:cfg.enabled?t('on'):t('off')})+'</b><br><span class="mut">'+esc(last)+' · '+esc(t('{n} changes waiting',{n:dirty}))+'</span></span>'+
       '<label><input type="checkbox" id="sy_on"'+(cfg.enabled?' checked':'')+'> '+t('Enable sync')+'</label></div>'+
@@ -6624,7 +7048,7 @@ function syncView(root){
       '<p class="mut">'+t('Use a fine-grained token limited to this one repository with Contents read and write. The token is kept on this computer only, never in a backup and never in the repository.')+'</p>':
       '<div class="row"><span class="g">'+t('Folder')+': <b>'+esc(cfg.folderName||t('none chosen'))+'</b><br><span class="mut">'+t('The page can only open a folder you pick. On a Windows share, pick it once here; the browser remembers the permission.')+'</span></span><button id="sy_pick">'+t('Choose folder…')+'</button></div>')+
     '<h3>'+t('This device')+'</h3>'+
-    '<div class="two"><div class="fld">'+t('Role')+'<select id="sy_role"><option value="main"'+(role==='main'?' selected':'')+'>'+t('Main inventory (owns the catalog)')+'</option><option value="sub"'+(role==='sub'?' selected':'')+'>'+t('Sub-inventory (own stock and sales)')+'</option></select></div>'+
+    '<div class="two"><div class="fld">'+t('Role')+'<select id="sy_role"><option value="main"'+(role==='main'?' selected':'')+'>'+t('Main device (owns the catalog)')+'</option><option value="sub"'+(role==='sub'?' selected':'')+'>'+t('Branch device (shared stock)')+'</option></select></div>'+
       '<div class="fld">'+t('Location name')+'<input id="sy_loc" value="'+esc(cfg.locationName)+'"></div></div>'+
     '<div class="fld">'+t('Device name')+'<input id="sy_dev" value="'+esc(cfg.deviceName)+'"></div>'+
     '<div class="bar"><label><input type="checkbox" id="sy_photos"'+(cfg.photos?' checked':'')+'> '+t('Sync photos')+'</label>'+
@@ -6640,11 +7064,13 @@ function syncView(root){
     syncLocationsHtml(locations,cfg)+
     syncRequestsHtml(pending,totalReq,role,cfg)+
     syncConflictsHtml()+
-    syncSendHtml(others)+
     '<div class="note">'+t('The repository holds the shop data unencrypted. Use a private repository, a token limited to that repository, and rotate the token if it is ever exposed.')+'</div>';
   root.querySelectorAll('[data-tr]').forEach(function(b){
     b.onclick=function(){syncReadForm();syncCfg().transport=b.dataset.tr;syncSaveCfg();syncView(root)};
   });
+  if($('#sy_join_add'))$('#sy_join_add').onclick=syncPoolJoinAdd;
+  if($('#sy_join_replace'))$('#sy_join_replace').onclick=syncPoolJoinReplace;
+  if($('#sy_join_cancel'))$('#sy_join_cancel').onclick=syncPoolJoinCancel;
   if($('#sy_pick'))$('#sy_pick').onclick=syncPickFolder;
   $('#sy_save').onclick=function(){if(syncSaveFromForm()){toast(t('Sync settings saved'));syncView(root)}};
   $('#sy_now').onclick=function(){if(syncSaveFromForm())syncRun('sync')};
@@ -6654,7 +7080,6 @@ function syncView(root){
   if($('#sy_forget'))$('#sy_forget').onclick=syncForgetHub;
   root.querySelectorAll('[data-recv]').forEach(function(b){b.onclick=function(){syncReceiveTransfer(b.dataset.recv)}});
   root.querySelectorAll('[data-apply]').forEach(function(b){b.onclick=function(){syncApplyRequest(b.dataset.apply)}});
-  if($('#sy_send'))$('#sy_send').onclick=syncSendStock;
 }
 function syncLocationRows(){
   var cfg=syncCfg(),rows=(S.db.syncLocations||[]).slice();
@@ -6663,14 +7088,12 @@ function syncLocationRows(){
   return rows.sort(function(a,b){return syncStr(a.locationId)<syncStr(b.locationId)?-1:1});
 }
 function syncLocationsHtml(rows,cfg){
-  var stock={};
-  (S.db.locationStock||[]).forEach(function(r){stock[r.locationId]=(stock[r.locationId]||0)+1});
-  return '<h3>'+t('Locations')+'</h3><table style="width:100%;border-collapse:collapse">'+
+  return '<h3>'+t('Devices')+'</h3><table style="width:100%;border-collapse:collapse">'+
     rows.map(function(l){
       var mine=l.locationId===cfg.locationId;
       return '<tr style="border-bottom:1px solid var(--line)"><td style="padding:6px 0">'+esc(l.name||l.locationId)+
         (mine?' <span class="tag">'+t('this device')+'</span>':'')+'</td><td><span class="tag">'+(l.role==='main'?t('main'):t('sub'))+'</span></td>'+
-        '<td class="mut">'+esc(t('{n} products',{n:stock[l.locationId]||0}))+'</td><td class="mut">'+esc(syncAgo(l.lastSeenAt))+'</td></tr>';
+        '<td class="mut">'+esc(syncAgo(l.lastSeenAt))+'</td></tr>';
     }).join('')+'</table>';
 }
 function syncRequestsHtml(pending,total,role,cfg){
@@ -6697,18 +7120,6 @@ function syncConflictsHtml(){
     return '<div class="row"><span class="g">'+esc(c.kind)+' · '+esc(syncTargetName(c.kind,String(c.uuid).split('|')[0]))+'<br><span class="mut">'+
       esc(t('Kept this device’s unpushed change (revision {local}) over the hub revision {hub}.',{local:c.localSeq,hub:c.hubSeq}))+'</span></span></div>';
   }).join('');
-}
-function syncSendHtml(others){
-  if(!others.length||!(S.db.products||[]).length)return '';
-  return '<h3>'+t('Send stock to another location')+'</h3>'+
-    '<p class="mut">'+t('The units leave this location now and are added at the destination when that device receives the transfer.')+'</p>'+
-    '<div class="two"><div class="fld">'+t('Product')+'<select id="sy_prod">'+
-      S.db.products.map(function(p){return '<option value="'+esc(p.uuid)+'">'+esc(p.name)+' ('+p.quantity+')</option>'}).join('')+'</select></div>'+
-    '<div class="fld">'+t('Destination')+'<select id="sy_to">'+
-      others.map(function(l){return '<option value="'+esc(l.locationId)+'">'+esc(l.name||l.locationId)+'</option>'}).join('')+'</select></div></div>'+
-    '<div class="two"><div class="fld">'+t('Units')+'<input id="sy_delta" type="number" min="1" step="1" value="1"></div>'+
-    '<div class="fld">'+t('Note')+'<input id="sy_note" placeholder="'+esc(t('e.g. weekend restock'))+'"></div></div>'+
-    '<div class="bar"><button id="sy_send">'+t('Send stock')+'</button></div>';
 }
 function syncPickFolder(){
   if(!window.showDirectoryPicker){toast(t('This browser cannot open a folder. Use Chrome or Edge, or use GitHub.'));return}
@@ -6748,7 +7159,9 @@ function syncReceiveTransfer(uuid){
   if(!product){toast(t('That product is not on this device yet. Sync again after the product arrives.'));return}
   var delta=syncInt(f.delta,0);
   if(delta<=0){toast(t('That transfer has no units.'));return}
-  product.quantity=Math.max(0,syncInt(product.quantity,0)+delta);
+  syncEnsureOpeningEvents();
+  syncRecordStock(product,delta,'transfer-in',uuid);
+  product.quantity=syncInt(product.quantity,0)+delta;
   product.stockReason='transfer-in:'+uuid;
   syncTouchStock(product);
   req.resolved=1;req.dirty=1;req.at=Date.now();
@@ -6803,47 +7216,7 @@ function syncApplyRequest(uuid){
   S.db.syncRequests=S.db.syncRequests.filter(function(r){return r.uuid!==uuid});
   save();toast(t('Change applied'));syncRerender();
 }
-function syncSendStock(){
-  var cfg=syncCfg();
-  var uuid=$('#sy_prod').value,to=$('#sy_to').value,delta=Math.max(0,parseInt($('#sy_delta').value,10)||0);
-  var note=$('#sy_note').value.trim();
-  if(!delta){toast(t('Enter how many units to send.'));return}
-  var product=(S.db.products||[]).filter(function(p){return syncStr(p.uuid)===syncStr(uuid)})[0];
-  if(!product){toast(t('Choose a product.'));return}
-  if(syncInt(product.quantity,0)<delta){toast(t('There are only {n} units here.',{n:product.quantity}));return}
-  if(!to){toast(t('Choose a destination.'));return}
-  syncQueueTransfer(product.uuid,to,delta,note);
-  save();toast(t('Transfer queued. Use Sync now to send it.'));
-  syncRerender();
-}
-/* Queue a move of `delta` units to another location. The sender's own count drops now; the
-   destination applies the units when its device receives the request, so the same units can
-   never be counted twice (docs/SYNC.md §6.14). */
-function syncQueueTransfer(productUuid,to,delta,note){
-  var cfg=syncCfg(),id=syncRandomUuid();
-  delta=syncInt(delta,0);
-  if(delta<=0)return null;
-  var product=(S.db.products||[]).filter(function(p){return syncStr(p.uuid)===syncStr(productUuid)})[0];
-  if(!product)return null;
-  S.db.syncRequests=S.db.syncRequests||[];
-  S.db.syncRequests.push({uuid:id,kind:'transfer',targetUuid:product.uuid,
-    fields:{delta:delta,to:to,from:cfg.locationId,note:note||''},note:note||'',at:Date.now(),seq:0,dirty:1,resolved:0,
-    deviceId:cfg.deviceId,locationId:cfg.locationId});
-  product.quantity=Math.max(0,syncInt(product.quantity,0)-delta);
-  product.stockReason='transfer-out:'+id;
-  syncTouchStock(product);
-  return id;
-}
-/* Per-location totals for the inventory view: a main inventory shows what the whole shop has,
-   while its own number stays the one it owns. */
-function syncTotalFor(product){
-  if(!product||!product.uuid)return syncInt(product&&product.quantity,0);
-  var n=syncInt(product.quantity,0);
-  (S.db.locationStock||[]).forEach(function(r){
-    if(syncStr(r.productUuid)===syncStr(product.uuid))n+=syncInt(r.quantity,0);
-  });
-  return n;
-}
+
 
 initLogo();
 initCurrency();
