@@ -366,6 +366,69 @@ async function main() {
   check('a branch cannot overwrite the hub base', product(B, cola).quantity === 21 && product(A, cola).quantity === 21,
     { a: product(A, cola), b: product(B, cola) });
 
+  /* ---- duplicate products with the same barcode merge instead of multiplying ---- */
+  const dupHub = makeHub();
+  const DA = makeDevice('DA');
+  const DB = makeDevice('DB');
+  const DC = makeDevice('DC');
+  dupHub.attach(DA); dupHub.attach(DB); dupHub.attach(DC);
+  newShop(DA, { role: 'main', locationName: 'Main', deviceName: 'DA' }, {
+    products: [{ id: 1, name: 'Cola', barcode: 'C1', priceCents: 150, quantity: 10, categoryId: null }],
+  });
+  const dupA = DA.S.db.products[0].uuid;
+  await DA.syncRun('sync');
+  newShop(DB, { role: 'sub', locationName: 'Old', deviceName: 'DB' }, {
+    products: [{ id: 1, name: 'Cola', barcode: 'C1', priceCents: 150, quantity: 10, categoryId: null }],
+  });
+  await DB.syncRun('sync');
+  DB.syncPoolJoinReplace();
+  await settle();
+  check('replace join collapses duplicate barcode to one product', DB.S.db.products.filter(p => p.barcode === 'C1').length === 1 && DB.S.db.products.find(p => p.barcode === 'C1').uuid === dupA, DB.S.db.products);
+  check('collapsed product has the hub quantity', product(DB, dupA).quantity === 10, product(DB, dupA));
+  await DB.syncRun('sync');
+  check('duplicate collapse is stable', DB.S.db.products.filter(p => p.barcode === 'C1').length === 1 && product(DB, dupA).quantity === 10, DB.S.db.products);
+
+  newShop(DC, { role: 'sub', locationName: 'Second', deviceName: 'DC' }, {
+    products: [{ id: 1, name: 'Cola', barcode: 'C1', priceCents: 150, quantity: 5, categoryId: null }],
+  });
+  await DC.syncRun('sync');
+  DC.syncPoolJoinAdd();
+  await settle();
+  check('add join collapses duplicate and sums stock once', DC.S.db.products.filter(p => p.barcode === 'C1').length === 1 && product(DC, dupA).quantity === 15, { products: DC.S.db.products, ev: events(DC) });
+  check('added event is stored under the canonical product uuid', events(DC).some(e => e.reason === 'join-add' && e.productUuid === dupA), events(DC));
+  await DA.syncRun('sync');
+  check('Main converges to 15 with one product', DA.S.db.products.filter(p => p.barcode === 'C1').length === 1 && product(DA, dupA).quantity === 15, { products: DA.S.db.products, ev: events(DA) });
+  await DC.syncRun('sync');
+  await DA.syncRun('sync');
+  check('duplicate join stock stays 15', product(DA, dupA).quantity === 15 && product(DC, dupA).quantity === 15, { a: product(DA, dupA), c: product(DC, dupA) });
+
+  /* ---- duplicates already present on a hub are collapsed and their stock combined ---- */
+  const dupCatalogHub = makeHub();
+  const DZ = makeDevice('DZ');
+  dupCatalogHub.attach(DZ);
+  const pOne = '55555555-5555-4555-8555-555555555555';
+  const pTwo = '66666666-6666-4666-8666-666666666666';
+  dupCatalogHub.files.set('stock-sync/hub.json', JSON.stringify({
+    format: 'crummystock.hub', version: 3, hubId: 'hub-dup12345', createdAt: 1, updatedAt: 1, updatedBy: 'dev-aaaaaaaaaaaa',
+    seq: 1, head: 'r000001-dev-aaaaaaaaaaaa', snapshotSeq: 0, snapshotPath: '', catalogOwner: 'dev-aaaaaaaaaaaa',
+    mainLocation: 'loc-11111111', stockPoolId: 'pool-dup1',
+    locations: [], devices: [],
+    revs: [{ seq: 1, revId: 'r000001-dev-aaaaaaaaaaaa', path: 'revs/r000001-dev-aaaaaaaaaaaa.json', deviceId: 'dev-aaaaaaaaaaaa', locationId: 'loc-11111111', kind: 'main', at: 1 }],
+  }));
+  dupCatalogHub.files.set('stock-sync/revs/r000001-dev-aaaaaaaaaaaa.json', JSON.stringify({
+    format: 'crummystock.rev', version: 2, revId: 'r000001-dev-aaaaaaaaaaaa', seq: 1, prevSeq: 0, at: 1,
+    deviceId: 'dev-aaaaaaaaaaaa', locationId: 'loc-11111111', kind: 'main', appVersion: 'web', ops: [
+      { op: 'set', kind: 'product', uuid: pOne, at: 1, fields: { name: 'Water', barcode: 'W1', priceCents: 100, categoryUuid: '', imageHash: '' } },
+      { op: 'set', kind: 'product', uuid: pTwo, at: 1, fields: { name: 'Water dup', barcode: 'W1', priceCents: 100, categoryUuid: '', imageHash: '' } },
+      { op: 'add', kind: 'stockEvent', uuid: 'dup-evt-one', at: 1, fields: { productUuid: pOne, poolId: 'pool-dup1', delta: 7, reason: 'opening', kind: 'delta', baseSeq: 0, baseAt: 0, deviceId: 'dev-aaaaaaaaaaaa', sourceUuid: '', at: 1, conflicted: 0 } },
+      { op: 'add', kind: 'stockEvent', uuid: 'dup-evt-two', at: 1, fields: { productUuid: pTwo, poolId: 'pool-dup1', delta: 3, reason: 'opening', kind: 'delta', baseSeq: 0, baseAt: 0, deviceId: 'dev-aaaaaaaaaaaa', sourceUuid: '', at: 1, conflicted: 0 } },
+    ],
+  }));
+  newShop(DZ, { role: 'main', locationName: 'Main', deviceName: 'DZ' }, {});
+  await DZ.syncRun('sync');
+  const dzWater = DZ.S.db.products.filter(p => p.barcode === 'W1');
+  check('hub duplicate barcodes collapse to one product', dzWater.length === 1 && dzWater[0].quantity === 10, DZ.S.db.products);
+
   /* ---- reload: config loads after the first render, so syncBoot refreshes Inventory ---- */
   const R = makeDevice('R');
   R.S.db = emptyDb();
