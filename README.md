@@ -125,7 +125,8 @@ encrypted — use it on a trusted local network.
 Open **⚙ Config → Sync** and choose a hub:
 
 - **Private GitHub repository** — recommended. Use a fine-grained token limited to that
-  one repository with **Contents: Read & write**. The branch must already exist.
+  one repository with **Contents: Read & write**. The repository may be empty; the first
+  Main sync creates the root commit and the hub branch.
 - **Shared folder** — a folder on storage both devices can reach. Chrome/Edge use the
   File System Access API; browsers without it can still use GitHub.
 

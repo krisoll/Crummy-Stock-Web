@@ -5862,7 +5862,8 @@ function ghRequest(url,opts){
     }
     return r.text().then(function(txt){
       var msg='';try{msg=JSON.parse(txt).message||''}catch(e){}
-      var cas=r.status===409||(r.status===422&&(!msg||/(fast[- ]?forward|reference update|ref update|already exists)/i.test(msg)));
+      var emptyRepo=r.status===409&&/empty/i.test(msg);
+      var cas=!emptyRepo&&(r.status===409||(r.status===422&&(!msg||/(fast[- ]?forward|reference update|ref update|already exists)/i.test(msg))));
       var err=new Error(r.status===401?t('The token was rejected. Check it in GitHub and try again.'):
         r.status===403?t('GitHub refused access (403). The token needs Contents read and write on this repo.'):
         r.status===404?t('Repository or file not found (404): {msg}',{msg:msg||url}):
@@ -5871,6 +5872,7 @@ function ghRequest(url,opts){
         'HTTP '+r.status+(msg?' - '+msg:''));
       err.status=r.status;
       err.cas=cas;
+      err.emptyRepo=emptyRepo;
       throw err;
     });
   });
@@ -5890,7 +5892,7 @@ var GhTransport={
         return {token:commit,treeSha:self.treeSha,parts:parts,branch:br,branchName:branchName};
       });
     },function(e){
-      if(e&&e.status===404)return {token:'',treeSha:'',parts:parts,branch:br,branchName:branchName};
+      if(e&&(e.emptyRepo||e.status===404))return {token:'',treeSha:'',parts:parts,branch:br,branchName:branchName};
       throw e;
     });
   },

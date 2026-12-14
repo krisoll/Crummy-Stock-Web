@@ -538,9 +538,10 @@ Auth: `Authorization: Bearer <fine-grained PAT>` scoped to that one repo with
 cleartext exception and Android needs no network security config. The API is CORS-enabled for
 `*`, which is why a `file://` page can use it — the one hard constraint on the desktop app.
 
-Branch must already exist (an empty repo has no branch to read): the bootstrap path creates
-`hub.json` with `PUT /repos/{owner}/{repo}/contents/hub.json` (the contents API can create the
-first commit on an empty repo) or tells the user to make an initial commit.
+Branch must already exist? No: an **empty repository is bootstrapped by the first Main
+sync** — the app creates the root commit and the branch ref, then writes `hub.json`. If the
+branch exists, use it. A sub cannot bootstrap an empty repo; it gets the "first device must
+be the main inventory" error.
 
 ### 8.2 Folder
 
