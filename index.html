@@ -2938,6 +2938,14 @@ var I18N={es:{
 'Below cost':'Bajo costo',
 'Cost {cost} · {margin}':'Costo {cost} · {margin}',
 'Cost unknown':'Costo desconocido',
+'All dates':'Todas las fechas',
+'1 week':'1 semana',
+'1 month':'1 mes',
+'3 months':'3 meses',
+'6 months':'6 meses',
+'1 year':'1 año',
+'All events':'Todos los eventos',
+'No event':'Sin evento',
 'Clear all local products, stock, sales, promos, categories, pending changes and the stock ledger on this browser, then download the hub again? Anything that exists only here will be lost. This cannot be undone.':'¿Borrar todos los productos, stock, ventas, promociones, categorías, cambios pendientes y el historial de stock locales de este navegador y descargar el hub de nuevo? Se perderá todo lo que exista solo aquí. No se puede deshacer.',
 'Only the Main device can set the hub stock base.':'Solo el dispositivo principal puede fijar la base del stock del hub.',
 'Replace the shared hub stock with this browser\'s current quantities? Every synced device will receive these counts.':'¿Reemplazar el stock compartido del hub con las cantidades actuales de este navegador? Todos los dispositivos sincronizados recibirán estos conteos.',
@@ -3620,6 +3628,10 @@ function saleMatches(o,q,range){
   var t=Number(o.soldAt)||0;
   if(range.from!=null&&t<range.from)return false;
   if(range.to!=null&&t>range.to)return false;
+  if(S.salesEvent){
+    var ev=String(o.eventUuid||'');
+    if(S.salesEvent==='__none__'?!!ev:ev!==S.salesEvent)return false;
+  }
   if(S.salesPay&&String(o.paymentMethod||'OTHER').toUpperCase()!==S.salesPay)return false;
   if(!q)return true;
   var text=String(o.orderId||'')+' '+String(o.note||'')+' '+String(o.promoName||'')+' '+salePayment(o.paymentMethod);
@@ -3630,6 +3642,7 @@ function legacyMatches(l,q,range){
   var t=Number(l&&l.soldAt)||0;
   if(range.from!=null&&t<range.from)return false;
   if(range.to!=null&&t>range.to)return false;
+  if(S.salesEvent&&S.salesEvent!=='__none__')return false;
   if(S.salesPay&&S.salesPay!=='OTHER')return false;
   return !q||(saleName(l)+' '+saleCode(l)+' '+String(l&&l.note||'')).toLowerCase().indexOf(q)>=0;
 }
@@ -3695,6 +3708,9 @@ function salesView(){
     body='<div id="salesStats" class="stats">'+r.statsHtml+'</div>'+
       '<div class="bar"><input type="search" id="sq" placeholder="'+esc(t('Search order, product, code or note…'))+'" value="'+esc(S.salesQ)+'">'+
       '<select id="sp">'+[['',t('All payments')],['CASH',t('Cash')],['CARD',t('Card')],['OTHER',t('Other')]].map(function(o){return '<option value="'+o[0]+'"'+(o[0]===S.salesPay?' selected':'')+'>'+o[1]+'</option>'}).join('')+'</select>'+
+      '<select id="sr">'+[['',t('All dates')],['week',t('1 week')],['month',t('1 month')],['3m',t('3 months')],['6m',t('6 months')],['year',t('1 year')]].map(function(o){return '<option value="'+o[0]+'"'+(o[0]===(S.salesRange||'')?' selected':'')+'>'+o[1]+'</option>'}).join('')+'</select>'+
+      '<select id="sv"><option value="">'+t('All events')+'</option><option value="__none__"'+(S.salesEvent==='__none__'?' selected':'')+'>'+t('No event')+'</option>'+
+        (S.db.events||[]).slice().sort(function(a,b){return syncNum(a.startAt)-syncNum(b.startAt)}).map(function(e){return '<option value="'+esc(syncStr(e.uuid))+'"'+(S.salesEvent===syncStr(e.uuid)?' selected':'')+'>'+esc(e.name)+'</option>'}).join('')+'</select>'+
       '<label class="dr"><span class="mut">'+t('From')+'</span><input type="date" id="sf" aria-label="'+esc(t('From date'))+'" value="'+esc(S.salesFrom)+'"></label>'+
       '<label class="dr"><span class="mut">'+t('To')+'</span><input type="date" id="st" aria-label="'+esc(t('To date'))+'" value="'+esc(S.salesTo)+'"></label>'+
       '<button class="alt" id="sc">'+t('Clear')+'</button><button class="hi" id="se" title="'+esc(t('Export the sales currently shown'))+'">'+t('Export Excel')+'</button></div>'+
@@ -3705,12 +3721,26 @@ function salesView(){
     var qi=$('#sq');
     qi.oninput=function(){S.salesQ=qi.value;salesRefresh()};
     $('#sp').onchange=function(e){S.salesPay=e.target.value;salesRefresh()};
-    $('#sf').oninput=function(e){S.salesFrom=e.target.value;salesRefresh()};
-    $('#st').oninput=function(e){S.salesTo=e.target.value;salesRefresh()};
+    $('#sr').onchange=function(e){
+      var v=e.target.value;S.salesRange=v;
+      if(v){
+        var d=new Date();d.setHours(0,0,0,0);
+        if(v==='week')d.setDate(d.getDate()-6);
+        else if(v==='month')d.setMonth(d.getMonth()-1);
+        else if(v==='3m')d.setMonth(d.getMonth()-3);
+        else if(v==='6m')d.setMonth(d.getMonth()-6);
+        else if(v==='year')d.setFullYear(d.getFullYear()-1);
+        S.salesFrom=evFmt(d.getTime());S.salesTo=evFmt(Date.now());
+      }
+      salesView();
+    };
+    $('#sv').onchange=function(e){S.salesEvent=e.target.value;salesRefresh()};
+    $('#sf').oninput=function(e){S.salesRange='';S.salesFrom=e.target.value;salesRefresh()};
+    $('#st').oninput=function(e){S.salesRange='';S.salesTo=e.target.value;salesRefresh()};
     $('#sc').onclick=function(){
-      S.salesQ='';S.salesPay='';S.salesFrom='';S.salesTo='';
+      S.salesQ='';S.salesPay='';S.salesFrom='';S.salesTo='';S.salesRange='';S.salesEvent='';
       $('#sq').value='';$('#sp').value='';$('#sf').value='';$('#st').value='';
-      salesRefresh();
+      salesView();
     };
     $('#se').onclick=exportSalesExcel;
   }
