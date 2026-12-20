@@ -21,18 +21,52 @@
     "catalogOwner": "dev-aaaa00000001",
     "mainLocation": "loc-main0001",
     "locations": [
-      { "locationId": "loc-main0001", "name": "Main shop", "role": "main" },
-      { "locationId": "loc-north001", "name": "North stall", "role": "sub" }
+      {
+        "locationId": "loc-main0001",
+        "name": "Main shop",
+        "role": "main"
+      },
+      {
+        "locationId": "loc-north001",
+        "name": "North stall",
+        "role": "sub"
+      }
     ],
     "devices": [
-      { "deviceId": "dev-aaaa00000001", "locationId": "loc-main0001" },
-      { "deviceId": "dev-bbbb00000002", "locationId": "loc-north001" }
+      {
+        "deviceId": "dev-aaaa00000001",
+        "locationId": "loc-main0001"
+      },
+      {
+        "deviceId": "dev-bbbb00000002",
+        "locationId": "loc-north001"
+      }
     ],
     "revs": [
-      { "seq": 1, "deviceId": "dev-aaaa00000001", "kind": "main", "at": 1794000001000 },
-      { "seq": 2, "deviceId": "dev-aaaa00000001", "kind": "main", "at": 1794000002000 },
-      { "seq": 3, "deviceId": "dev-bbbb00000002", "kind": "sub", "at": 1794000003000 },
-      { "seq": 4, "deviceId": "dev-bbbb00000002", "kind": "sub", "at": 1794000004000 }
+      {
+        "seq": 1,
+        "deviceId": "dev-aaaa00000001",
+        "kind": "main",
+        "at": 1794000001000
+      },
+      {
+        "seq": 2,
+        "deviceId": "dev-aaaa00000001",
+        "kind": "main",
+        "at": 1794000002000
+      },
+      {
+        "seq": 3,
+        "deviceId": "dev-bbbb00000002",
+        "kind": "sub",
+        "at": 1794000003000
+      },
+      {
+        "seq": 4,
+        "deviceId": "dev-bbbb00000002",
+        "kind": "sub",
+        "at": 1794000004000
+      }
     ]
   },
   "snapshot": null,
@@ -49,9 +83,25 @@
       "kind": "main",
       "full": true,
       "catalog": {
-        "products": [{ "uuid": "p-0001", "name": "Coffee", "barcode": "B1", "priceCents": 350, "at": 1794000001000 }]
+        "products": [
+          {
+            "uuid": "p-0001",
+            "name": "Coffee",
+            "barcode": "B1",
+            "priceCents": 350,
+            "at": 1794000001000
+          }
+        ]
       },
-      "stock": [{ "productUuid": "p-0001", "locationId": "loc-main0001", "quantity": 30, "at": 1794000001000, "reason": "manual" }]
+      "stock": [
+        {
+          "productUuid": "p-0001",
+          "locationId": "loc-main0001",
+          "quantity": 30,
+          "at": 1794000001000,
+          "reason": "manual"
+        }
+      ]
     },
     {
       "format": "crummystock.rev",
@@ -69,13 +119,25 @@
           "uuid": "tr-0001",
           "kind": "transfer",
           "targetUuid": "p-0001",
-          "fields": { "delta": 20, "from": "loc-main0001", "locationId": "loc-north001" },
+          "fields": {
+            "delta": 20,
+            "from": "loc-main0001",
+            "locationId": "loc-north001"
+          },
           "note": "weekend restock",
           "at": 1794000002000,
           "resolved": 0
         }
       ],
-      "stock": [{ "productUuid": "p-0001", "locationId": "loc-main0001", "quantity": 10, "at": 1794000002000, "reason": "transfer-out:tr-0001" }]
+      "stock": [
+        {
+          "productUuid": "p-0001",
+          "locationId": "loc-main0001",
+          "quantity": 10,
+          "at": 1794000002000,
+          "reason": "transfer-out:tr-0001"
+        }
+      ]
     },
     {
       "format": "crummystock.rev",
@@ -88,7 +150,15 @@
       "locationId": "loc-north001",
       "kind": "sub",
       "full": false,
-      "stock": [{ "productUuid": "p-0001", "locationId": "loc-north001", "quantity": 3, "at": 1794000003000, "reason": "sale" }]
+      "stock": [
+        {
+          "productUuid": "p-0001",
+          "locationId": "loc-north001",
+          "quantity": 3,
+          "at": 1794000003000,
+          "reason": "sale"
+        }
+      ]
     },
     {
       "format": "crummystock.rev",
@@ -106,13 +176,25 @@
           "uuid": "tr-0001",
           "kind": "transfer",
           "targetUuid": "p-0001",
-          "fields": { "delta": 20, "from": "loc-main0001", "locationId": "loc-north001" },
+          "fields": {
+            "delta": 20,
+            "from": "loc-main0001",
+            "locationId": "loc-north001"
+          },
           "note": "weekend restock",
           "at": 1794000004000,
           "resolved": 1
         }
       ],
-      "stock": [{ "productUuid": "p-0001", "locationId": "loc-north001", "quantity": 23, "at": 1794000004000, "reason": "transfer-in:tr-0001" }]
+      "stock": [
+        {
+          "productUuid": "p-0001",
+          "locationId": "loc-north001",
+          "quantity": 23,
+          "at": 1794000004000,
+          "reason": "transfer-in:tr-0001"
+        }
+      ]
     }
   ],
   "local": null,
@@ -130,19 +212,54 @@
         "promos": [],
         "providers": [],
         "tags": [],
-        "products": [{ "uuid": "p-0001", "name": "Coffee", "barcode": "B1", "priceCents": 350, "at": 1794000001000, "seq": 1, "dirty": 0 }]
+        "products": [
+          {
+            "uuid": "p-0001",
+            "name": "Coffee",
+            "barcode": "B1",
+            "priceCents": 350,
+            "at": 1794000001000,
+            "seq": 1,
+            "dirty": 0
+          }
+        ],
+        "events": [],
+        "eventCosts": []
       },
       "stock": [
-        { "productUuid": "p-0001", "locationId": "loc-main0001", "quantity": 10, "at": 1794000002000, "seq": 2, "reason": "transfer-out:tr-0001", "dirty": 0 },
-        { "productUuid": "p-0001", "locationId": "loc-north001", "quantity": 23, "at": 1794000004000, "seq": 4, "reason": "transfer-in:tr-0001", "dirty": 0 }
+        {
+          "productUuid": "p-0001",
+          "locationId": "loc-main0001",
+          "quantity": 10,
+          "at": 1794000002000,
+          "seq": 2,
+          "reason": "transfer-out:tr-0001",
+          "dirty": 0
+        },
+        {
+          "productUuid": "p-0001",
+          "locationId": "loc-north001",
+          "quantity": 23,
+          "at": 1794000004000,
+          "seq": 4,
+          "reason": "transfer-in:tr-0001",
+          "dirty": 0
+        }
       ],
-      "sales": { "orders": [], "lines": [] },
+      "sales": {
+        "orders": [],
+        "lines": []
+      },
       "requests": [
         {
           "uuid": "tr-0001",
           "kind": "transfer",
           "targetUuid": "p-0001",
-          "fields": { "delta": 20, "from": "loc-main0001", "locationId": "loc-north001" },
+          "fields": {
+            "delta": 20,
+            "from": "loc-main0001",
+            "locationId": "loc-north001"
+          },
           "note": "weekend restock",
           "at": 1794000004000,
           "seq": 4,
@@ -156,7 +273,15 @@
       "tombstones": []
     },
     "myStock": [
-      { "productUuid": "p-0001", "locationId": "loc-main0001", "quantity": 10, "at": 1794000002000, "seq": 2, "reason": "transfer-out:tr-0001", "dirty": 0 }
+      {
+        "productUuid": "p-0001",
+        "locationId": "loc-main0001",
+        "quantity": 10,
+        "at": 1794000002000,
+        "seq": 2,
+        "reason": "transfer-out:tr-0001",
+        "dirty": 0
+      }
     ],
     "assert": "the stall's seq 3 count of 3 is superseded by its own seq 4 count of 23, not by main's number; the transfer row keeps resolved 1 through syncResolveRequests because 'transfer' is not a catalog kind, so an ack cannot be recomputed away; nothing here ever wrote into the other location's row."
   }

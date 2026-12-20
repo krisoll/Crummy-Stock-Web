@@ -308,7 +308,9 @@
             "priceCents": 99,
             "categoryUuid": ""
           }
-        ]
+        ],
+        "events": [],
+        "eventCosts": []
       },
       "stock": [
         {

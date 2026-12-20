@@ -543,6 +543,17 @@ async function main() {
     CF.S.db.categories.length === 1 && CF.S.db.products.length === 1 && CF.S.db.promos.length === 1 &&
     CF.S.db.orders.length === 1 && CF.S.db.sales.length === 1 && product(CF, pOne0).quantity === 5,
     { cats: CF.S.db.categories, products: CF.S.db.products, promos: CF.S.db.promos, orders: CF.S.db.orders, sales: CF.S.db.sales });
+  /* Reset clears local edits/stock and reloads the hub from revision zero. */
+  CF.S.db.products[0].quantity = 99;
+  CF.S.db.products.push({ id: 99, name: 'Junk', barcode: 'JUNK', priceCents: 1, quantity: 42 });
+  CF.syncResetLocalFromHub();
+  await new Promise(r => setTimeout(r, 120));
+  check('reset clears local edits and reloads from the hub',
+    !CF.SYNC.error && CF.S.db.products.length === 1 && CF.S.db.products[0].barcode === 'C1' &&
+    CF.S.db.products[0].quantity === 5 && CF.S.db.promos.length === 1 && CF.S.db.orders.length === 1 &&
+    CF.S.db.sales.length === 1 && CF.syncCfg().lastSeq === cleanHubAfter.seq,
+    { error: CF.SYNC.error, products: CF.S.db.products, promos: CF.S.db.promos.length, orders: CF.S.db.orders.length,
+      sales: CF.S.db.sales.length, lastSeq: CF.syncCfg().lastSeq, hubSeq: cleanHubAfter.seq });
   /* Re-importing the same legacy data mints fresh local ids; sync must collapse them back instead of re-adding. */
   CM.S.db = emptyDb();
   CM.S.db.categories = [{ id: 1, name: 'Drinks' }];
@@ -564,6 +575,50 @@ async function main() {
     CM.S.db.orders.length === 1 && CM.S.db.sales.length === 1 && events(CM).length === 1 &&
     cleanHubAgain.seq === 3, { error: CM.SYNC.error, seq: cleanHubAgain.seq, cats: CM.S.db.categories.length,
       products: CM.S.db.products.length, promos: CM.S.db.promos.length, orders: CM.S.db.orders.length, sales: CM.S.db.sales.length, ev: events(CM).length });
+
+  /* ---- trade-show events sync from Main, event costs append from any device ---- */
+  const evHub = makeHub();
+  const EA = makeDevice('EA');
+  const EB = makeDevice('EB');
+  evHub.attach(EA); evHub.attach(EB);
+  newShop(EA, { role: 'main', locationName: 'Main', deviceName: 'EA' }, {});
+  const eventUuid = EA.syncRandomUuid();
+  const costUuid = EA.syncRandomUuid();
+  const nowEv = Date.now();
+  EA.S.db.events = [{ id: 1, uuid: eventUuid, name: 'Comic Con', startAt: nowEv, endAt: nowEv + 86400000, place: 'Center',
+    notes: '', archived: false, at: nowEv, dirty: 1 }];
+  EA.syncCatalogEdit('events', EA.S.db.events[0], ['name', 'startAt', 'endAt', 'place', 'notes', 'archived']);
+  EA.S.db.eventCosts = [{ uuid: costUuid, eventUuid, label: 'Booth', amountCents: 5000, spentAt: nowEv,
+    note: '', deviceId: EA.syncCfg().deviceId, at: nowEv, seq: 0, dirty: 1 }];
+  await EA.syncRun('sync');
+  check('Main publishes an event and its cost', !EA.SYNC.error, EA.SYNC.error);
+  newShop(EB, { role: 'sub', locationName: 'Branch', deviceName: 'EB' }, {});
+  await EB.syncRun('sync');
+  check('branch receives the event and its cost', EB.S.db.events.length === 1 && EB.S.db.events[0].name === 'Comic Con' &&
+    EB.S.db.eventCosts.length === 1 && EB.S.db.eventCosts[0].label === 'Booth', { events: EB.S.db.events, costs: EB.S.db.eventCosts });
+  EB.S.db.eventCosts.push({ uuid: EB.syncRandomUuid(), eventUuid, label: 'Parking', amountCents: 1200, spentAt: nowEv,
+    note: '', deviceId: EB.syncCfg().deviceId, at: nowEv, seq: 0, dirty: 1 });
+  await EB.syncRun('sync');
+  await EA.syncRun('sync');
+  check('a branch cost reaches Main', EA.S.db.eventCosts.some(c => c.label === 'Parking'),
+    EA.S.db.eventCosts);
+  const removed = EA.S.db.eventCosts.find(c => c.label === 'Booth');
+  EA.syncDeleteTombstone('eventCost', removed, 'deleted');
+  EA.S.db.eventCosts = EA.S.db.eventCosts.filter(c => c.uuid !== removed.uuid);
+  await EA.syncRun('sync');
+  await EB.syncRun('sync');
+  check('an event cost delete hides it everywhere', EA.S.db.eventCosts.length === 1 && EB.S.db.eventCosts.length === 1 &&
+    EB.S.db.eventCosts[0].label === 'Parking', { a: EA.S.db.eventCosts, b: EB.S.db.eventCosts });
+  check('product titles capitalize first letter (accent safe)',
+    EB.titleCap('  chicle') === 'Chicle' && EB.titleCap('érase una vez') === 'Érase una vez', [EB.titleCap('  chicle'), EB.titleCap('érase una vez')]);
+  EB.S.db.materials = [{ uuid: 'mat-1', name: 'Ink', id: 1 }];
+  EB.S.db.materialEntries = [{ uuid: 'ent-1', entryUuid: 'ent-1', purchasedAt: 100, id: 1 }];
+  EB.S.db.materialEntryLines = [{ uuid: 'line-1', entryUuid: 'ent-1', materialUuid: 'mat-1', materialName: 'Ink',
+    unitCostCents: 150, quantity: 1, id: 1 }];
+  EB.S.db.productMaterials = [{ uuid: 'recipe-1', productUuid: 'prod-cost', materialUuid: 'mat-1', materialName: 'Ink',
+    quantityMilli: 2500, id: 1 }];
+  const cost = EB.productCostOf({ id: 1, uuid: 'prod-cost', priceCents: 300 }, EB.materialCostIndex());
+  check('recipe cost uses latest purchase price and matches Android rounding', cost.isComplete && cost.costCents === 375, cost);
 
   /* ---- GitHub revision reads can finish out of order; prevSeq validation must follow seq order ---- */
   const orderHub = makeHub();

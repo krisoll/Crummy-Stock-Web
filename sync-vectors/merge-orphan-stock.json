@@ -150,7 +150,9 @@
             "seq": 2,
             "dirty": 0
           }
-        ]
+        ],
+        "events": [],
+        "eventCosts": []
       },
       "stock": [
         {

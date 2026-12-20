@@ -2912,6 +2912,33 @@ var I18N={es:{
 'Pull only':'Solo descargar',
 'Push everything':'Enviar todo',
 'Push local stock as hub base':'Subir stock local como base del hub',
+'Reset from hub':'Restablecer desde el hub',
+'Events':'Eventos',
+'+ Add event':'+ Agregar evento',
+'Edit event':'Editar evento',
+'New event':'Nuevo evento',
+'Event name':'Nombre del evento',
+'Start date (YYYY-MM-DD)':'Fecha de inicio (AAAA-MM-DD)',
+'End date (YYYY-MM-DD)':'Fecha de fin (AAAA-MM-DD)',
+'Place':'Lugar',
+'Notes':'Notas',
+'Events on {date}':'Eventos el {date}',
+'No events on this day.':'No hay eventos este día.',
+'Costs: {total}':'Costos: {total}',
+'Add cost':'Agregar costo',
+'Cost label':'Concepto',
+'Amount':'Monto',
+'Untitled':'Sin título',
+'Delete event "{name}" and its costs?':'¿Eliminar el evento "{name}" y sus costos?',
+'Label is required':'El concepto es obligatorio',
+'Enter a valid amount':'Escribe un monto válido',
+'Use YYYY-MM-DD':'Usa AAAA-MM-DD',
+'End date is before start date':'La fecha de fin es anterior al inicio',
+'Mon Tue Wed Thu Fri Sat Sun':'Lun Mar Mié Jue Vie Sáb Dom',
+'Below cost':'Bajo costo',
+'Cost {cost} · {margin}':'Costo {cost} · {margin}',
+'Cost unknown':'Costo desconocido',
+'Clear all local products, stock, sales, promos, categories, pending changes and the stock ledger on this browser, then download the hub again? Anything that exists only here will be lost. This cannot be undone.':'¿Borrar todos los productos, stock, ventas, promociones, categorías, cambios pendientes y el historial de stock locales de este navegador y descargar el hub de nuevo? Se perderá todo lo que exista solo aquí. No se puede deshacer.',
 'Only the Main device can set the hub stock base.':'Solo el dispositivo principal puede fijar la base del stock del hub.',
 'Replace the shared hub stock with this browser\'s current quantities? Every synced device will receive these counts.':'¿Reemplazar el stock compartido del hub con las cantidades actuales de este navegador? Todos los dispositivos sincronizados recibirán estos conteos.',
 'Push only':'Solo enviar',
@@ -3283,6 +3310,60 @@ function catLabel(id){var c=catOf(id);return c?c.name:t('No category')}
 function tagsOf(pid){return S.db.productTags.filter(function(t){return t.productId===pid}).map(function(t){var g=S.db.tags.find(function(g){return g.id===t.tagId});return g&&g.name}).filter(Boolean)}
 function nextId(arr){return arr.reduce(function(m,x){return Math.max(m,x.id)},0)+1}
 function flags(p){p.isOutOfStock=p.quantity<=0;p.isLowStock=p.quantity>0&&p.quantity<=LOW;p.priceFormatted=money(p.priceCents)}
+/* Product titles always display with an uppercase first character (code-point safe). Stored rows
+   are only rewritten when the product is next saved. */
+function titleCap(s){
+  s=String(s==null?'':s).replace(/^\s+/,'');
+  if(!s)return '';
+  var chars=Array.from(s);
+  for(var i=0;i<chars.length;i++)if(/\p{L}/u.test(chars[i])){chars[i]=chars[i].toUpperCase();break}
+  return chars.join('');
+}
+function basisPct(bp){return bp==null?'—':((bp/100).toFixed(Math.abs(bp)%100===0?0:2)+'%')}
+/* Latest paid unit cost per material, keyed by uuid and by snapshotted name. */
+function materialCostIndex(){
+  var byUuid={},byName={},entries={};
+  (S.db.materialEntries||[]).forEach(function(e){entries[syncStr(e.entryUuid||e.uuid)]=syncNum(e.purchasedAt)});
+  (S.db.materialEntryLines||[]).forEach(function(l){
+    var cost=l.unitCostCents;if(cost==null)return;cost=syncNum(cost,NaN);if(isNaN(cost))return;
+    var at=entries[syncStr(l.entryUuid)]||0,mu=syncStr(l.materialUuid),mn=syncStr(l.materialName);
+    if(mu&&(!byUuid[mu]||at>=byUuid[mu].at))byUuid[mu]={at:at,cost:cost};
+    if(mn&&(!byName[mn]||at>=byName[mn].at))byName[mn]={at:at,cost:cost};
+  });
+  return {byUuid:byUuid,byName:byName};
+}
+/* Product cost from recipe quantities x latest purchase prices, mirroring Android RecipeCost. */
+function productCostOf(p,idx){
+  if(!p)return {costCents:null,isComplete:false,missing:[]};
+  idx=idx||materialCostIndex();
+  var lines=(S.db.productMaterials||[]).filter(function(l){
+    return (p.uuid&&syncStr(l.productUuid)===syncStr(p.uuid))||(l.productId!=null&&String(l.productId)===String(p.id));
+  });
+  if(!lines.length)return {costCents:null,isComplete:false,missing:[]};
+  var total=0,missing=[];
+  lines.forEach(function(l){
+    var hit=idx.byUuid[syncStr(l.materialUuid)]||idx.byName[syncStr(l.materialName)];
+    if(!hit){missing.push(syncStr(l.materialName)||'?');return}
+    total+=syncNum(l.quantityMilli)*hit.cost;
+  });
+  if(missing.length)return {costCents:null,isComplete:false,missing:missing};
+  var neg=total<0,mag=neg?-total:total,rounded=Math.floor((mag+500)/1000);
+  return {costCents:neg?-rounded:rounded,isComplete:true,missing:[]};
+}
+function costBadgeHtml(p,idx){
+  var c=productCostOf(p,idx);
+  if(!c.isComplete)return '';
+  var price=syncNum(p.priceCents),margin=price>0?Math.round(((price-c.costCents)*10000)/price):null;
+  var below=c.costCents>price;
+  return '<div class="mut" style="font-size:.8rem">'+t('Cost {cost} · {margin}',{cost:money(c.costCents),margin:margin==null?'—':basisPct(margin)})+(below?' <span class="badge over">'+t('Below cost')+'</span>':'')+'</div>';
+}
+function costDetailHtml(p){
+  if(!p)return '';
+  var c=productCostOf(p);
+  if(c.isComplete)return costBadgeHtml(p);
+  var missing=c.missing&&c.missing.length?(' ('+c.missing.join(', ')+')'):'';
+  return '<div class="mut" style="font-size:.8rem">'+t('Cost unknown')+esc(missing)+'</div>';
+}
 function genCode(){var s;do{var b=new Uint32Array(8);crypto.getRandomValues(b);s='LOC-'+Array.from(b,function(x){return x%10}).join('')}while(S.db.products.some(function(p){return p.barcode===s}));return s}
 function qrSvg(t,cell){var q=qrcode(0,'M');q.addData(t);q.make();return q.createSvgTag({cellSize:cell||5,margin:2,scalable:true})}
 function resize(file,max){
@@ -3418,7 +3499,7 @@ function saveFile(name,data){var type=/\.svg$/.test(name)?'image/svg+xml':/\.zip
 
 /* ---------- views ---------- */
 function nav(){
-  var items=[['inv',t('Inventory')],['sales',t('Sales')],['cat',t('Categories & tags')],['promo',t('Promos')],['phone',t('Phone')],['config','⚙ '+t('Config')]];
+  var items=[['inv',t('Inventory')],['sales',t('Sales')],['ev',t('Events')],['cat',t('Categories & tags')],['promo',t('Promos')],['phone',t('Phone')],['config','⚙ '+t('Config')]];
   $('#nav').innerHTML=items.map(function(x){return '<button class="'+(S.tab===x[0]?'on':'alt')+'" data-t="'+x[0]+'">'+x[1]+'</button>'}).join('');
   $('#nav').onclick=function(e){var tab=e.target.dataset.t;if(tab){S.tab=tab;render()}};
 }
@@ -3428,7 +3509,7 @@ function render(){
   // them first or they keep firing on the next tab.
   var m=$('#main');
   m.onclick=null;m.onchange=null;m.oninput=null;m.onkeydown=null;m.onsubmit=null;
-  ({inv:inv,sales:salesView,cat:cats,promo:promos,phone:phoneView,config:config})[S.tab]();
+  ({inv:inv,sales:salesView,ev:eventsView,cat:cats,promo:promos,phone:phoneView,config:config})[S.tab]();
 }
 
 function inv(){
@@ -3447,18 +3528,20 @@ function inv(){
     if(S.filter==='low'&&!(p.quantity>0&&p.quantity<=LOW))return false;
     if(S.filter==='out'&&p.quantity>0)return false;
     return !q||(p.name+' '+p.barcode+' '+tagsOf(p.id).join(' ')).toLowerCase().indexOf(q)>=0});
+  var costIndex=materialCostIndex();
+  var belowCost=P.filter(function(p){var c=productCostOf(p,costIndex);return c.isComplete&&c.costCents>syncNum(p.priceCents)}).length;
   var invState=syncStatusState(syncCfg(),syncQuickDirtyCount());
   var invSync=syncStatusChipHtml(invState,'inv_sync');
   var invSyncNow=syncStatusAction(invState);
   $('#main').innerHTML='<div style="display:flex;justify-content:flex-end;align-items:center;gap:8px;margin:8px 0 0;flex-wrap:wrap">'+invSync+invSyncNow+'</div>'+
-  '<div class="stats">'+[[t('Products'),P.length],[t('Units'),units],[t('Stock value'),money(val)],[t('Low stock'),low],[t('Out of stock'),out]].map(function(s){return '<div class="stat">'+s[0]+'<b class="f">'+s[1]+'</b></div>'}).join('')+'</div>'+
+  '<div class="stats">'+[[t('Products'),P.length],[t('Units'),units],[t('Stock value'),money(val)],[t('Low stock'),low],[t('Out of stock'),out]].concat(belowCost?[[t('Below cost'),belowCost]]:[]).map(function(s){return '<div class="stat">'+s[0]+'<b class="f">'+s[1]+'</b></div>'}).join('')+'</div>'+
   '<div class="bar"><input type="search" id="q" placeholder="'+esc(t('Search name, code or tag…'))+'" value="'+esc(S.q)+'">'+
   '<select id="fc"><option value="">'+t('All categories')+'</option><option value="none"'+(S.cat==='none'?' selected':'')+'>'+t('No category')+'</option>'+S.db.categories.map(function(c){return '<option value="'+c.id+'"'+(String(c.id)===S.cat?' selected':'')+'>'+esc(c.name)+'</option>'}).join('')+'</select>'+
   '<select id="ff">'+[['',t('All stock')],['low',t('Low stock')],['out',t('Out of stock')]].map(function(o){return '<option value="'+o[0]+'"'+(o[0]===S.filter?' selected':'')+'>'+o[1]+'</option>'}).join('')+'</select>'+
   '<button class="hi" id="scan">📷 '+t('Scan')+'</button><button id="add">'+t('+ Add product')+'</button></div>'+
   '<div class="grid">'+(list.map(function(p){
     return '<div class="card" data-id="'+p.id+'"><div class="im" data-a="edit">'+(S.imgs[p.imagePath]?'<img alt="" src="'+S.imgs[p.imagePath]+'">':'')+'</div><div class="b">'+
-    '<div class="nm">'+esc(p.name)+'</div><div class="mut">'+esc(p.barcode)+' · '+esc(catLabel(p.categoryId))+'</div>'+
+    '<div class="nm">'+esc(titleCap(p.name))+'</div>'+costBadgeHtml(p,costIndex)+'<div class="mut">'+esc(p.barcode)+' · '+esc(catLabel(p.categoryId))+'</div>'+
     '<div>'+tagsOf(p.id).map(function(t){return '<span class="tag">'+esc(t)+'</span>'}).join('')+'</div>'+
     '<div><b>'+money(p.priceCents)+'</b> '+(p.quantity<0?'<span class="badge over">'+t('Oversold')+'</span>':p.quantity<=0?'<span class="badge out">'+t('out')+'</span>':p.quantity<=LOW?'<span class="badge low">'+t('low')+'</span>':'')+(stockConflicts[syncStr(p.uuid)]?' <span class="badge over">'+t('Count conflict')+'</span>':'')+'</div>'+
     '<div class="q"><button class="sm alt" data-a="dec">−</button><span>'+p.quantity+'</span><button class="sm alt" data-a="inc">+</button><button class="sm alt" data-a="edit" style="margin-left:auto">'+t('Edit')+'</button></div></div></div>'}).join('')||'<p>'+t('No products match.')+'</p>')+'</div>';
@@ -3486,7 +3569,7 @@ function saleTime(x){
 function saleQty(l){var n=Number(l&&l.quantity);return isNaN(n)?0:n}
 function saleUnit(l){var v=l&&l.unitPriceCents;if(v==null)v=l&&l.priceCents;return Number(v)||0}
 function saleLineTotal(l){var v=l&&l.totalCents;if(v==null)v=l&&l.lineTotalCents;return v==null?saleUnit(l)*saleQty(l):(Number(v)||0)}
-function saleName(l){return (l&&(l.productName||l.name))||'Item'}
+function saleName(l){return titleCap((l&&(l.productName||l.name))||'Item')}
 function saleCode(l){return (l&&l.barcode)||''}
 function salePayment(v){
   v=String(v||'OTHER').toUpperCase();
@@ -3755,7 +3838,8 @@ function edit(p){
   var catSel=p?(catOf(p.categoryId)?p.categoryId:''):(S.db.categories.length?S.db.categories[0].id:'');
   var catOpts='<option value=""'+(catSel===''?' selected':'')+'>'+t('No category')+'</option>'+S.db.categories.map(function(c){return '<option value="'+c.id+'"'+(catSel===c.id?' selected':'')+'>'+esc(c.name)+'</option>'}).join('');
   d.innerHTML='<h2 style="margin-top:0">'+(n?t('Add product'):t('Edit product'))+'</h2>'+
-  '<div class="fld">'+t('Name')+'<input id="f_n" value="'+esc(p?p.name:'')+'"></div>'+
+  '<div class="fld">'+t('Name')+'<input id="f_n" value="'+esc(p?titleCap(p.name):'')+'"></div>'+
+  (p?'<div id="f_cost" style="margin-bottom:10px">'+costDetailHtml(p)+'</div>':'')+
   '<div class="two"><div class="fld">'+moneyLabel('Price')+'<input id="f_p" type="number" min="0" step="0.01" value="'+(p?p.priceCents/100:'')+'"></div><div class="fld">'+t('Quantity')+'<input id="f_q" type="number" min="0" step="1" value="'+(p?p.quantity:0)+'"></div></div>'+
   '<div class="two"><div class="fld">'+t('Category')+'<select id="f_c">'+catOpts+'</select></div>'+
   '<div class="fld">'+t('Code')+'<div style="display:flex;gap:4px"><input id="f_b" style="flex:1" value="'+esc(p?p.barcode:genCode())+'"><button class="sm alt" id="f_g" title="'+esc(t('New random code'))+'">🎲</button></div></div></div>'+
@@ -3777,7 +3861,7 @@ function edit(p){
   $('#f_c2').onclick=function(){d.close()};
   if(!n)$('#f_x').onclick=function(){if(confirm(t('Delete "{name}"?',{name:p.name}))){syncEnsureOpeningEvents();syncRecordStock(Object.assign({},p,{quantity:0}),-syncInt(p.quantity,0),'delete');syncDeleteTombstone('product',p);S.db.products=S.db.products.filter(function(x){return x.id!==p.id});S.db.productTags=S.db.productTags.filter(function(t){return t.productId!==p.id});delete S.imgs[p.imagePath];save();d.close();render()}};
   $('#f_s').onclick=function(){
-    var name=$('#f_n').value.trim(),code=$('#f_b').value.trim().toUpperCase();
+    var name=titleCap($('#f_n').value.trim()),code=$('#f_b').value.trim().toUpperCase();
     if(!name){toast(t('Name is required'));return}
     if(!code){toast(t('Code is required'));return}
     if(S.db.products.some(function(x){return x.barcode===code&&(n||x.id!==p.id)})){toast(t('That code is already used'));return}
@@ -4193,6 +4277,124 @@ function getFromPhone(){
   }).catch(function(e){phoneFail(e.message||t('Download failed.'))});
 }
 
+/* ---------- trade shows / events calendar and per-event costs ---------- */
+var EV={month:null,day:null,edit:null};
+function evDayStart(ms){var d=new Date(Number(ms)||Date.now());d.setHours(0,0,0,0);return d.getTime()}
+function evDayEnd(ms){return evDayStart(ms)+86400000-1}
+function evToday(){return evDayStart(Date.now())}
+function evMonthStart(ms){var d=new Date(ms);d.setDate(1);d.setHours(0,0,0,0);return d.getTime()}
+function evAddMonths(ms,n){var d=new Date(ms);d.setMonth(d.getMonth()+n);d.setDate(1);return d.getTime()}
+function evFmt(ms){var d=new Date(Number(ms)||0);function p(n){return(n<10?'0':'')+n}return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())}
+function evParse(s){var m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s||'').trim());if(!m)return null;var d=new Date(+m[1],+m[2]-1,+m[3]);d.setHours(0,0,0,0);if(d.getFullYear()!=+m[1]||d.getMonth()!=+m[2]-1||d.getDate()!=+m[3])return null;return d.getTime()}
+function evCovers(e,day){return syncNum(e.startAt)<=evDayEnd(day)&&syncNum(e.endAt)>=evDayStart(day)}
+function evFormHtml(rec){
+  rec=rec||{};
+  return '<div class="note"><h3 style="margin-top:0">'+t(rec.uuid?'Edit event':'New event')+'</h3>'+
+    '<div class="fld">'+t('Event name')+'<input id="ev_n" value="'+esc(rec.name||'')+'"></div>'+
+    '<div class="two"><div class="fld">'+t('Start date (YYYY-MM-DD)')+'<input id="ev_s" value="'+esc(rec.uuid?evFmt(rec.startAt):evFmt(EV.day||evToday()))+'"></div>'+
+    '<div class="fld">'+t('End date (YYYY-MM-DD)')+'<input id="ev_e" value="'+esc(rec.uuid?evFmt(rec.endAt):evFmt(EV.day||evToday()))+'"></div></div>'+
+    '<div class="fld">'+t('Place')+'<input id="ev_pl" value="'+esc(rec.place||'')+'"></div>'+
+    '<div class="fld">'+t('Notes')+'<input id="ev_no" value="'+esc(rec.notes||'')+'"></div>'+
+    '<div class="bar"><button class="hi" id="ev_save">'+t('Save')+'</button><button class="alt" id="ev_cancel">'+t('Cancel')+'</button></div></div>';
+}
+function eventsView(){
+  syncEnsureArrays(S.db);
+  var now=evToday();
+  if(!EV.month)EV.month=evMonthStart(now);
+  if(!EV.day)EV.day=now;
+  var month=EV.month,first=new Date(month),offset=(first.getDay()+6)%7,days=new Date(first.getFullYear(),first.getMonth()+1,0).getDate();
+  var events=(S.db.events||[]).slice().sort(function(a,b){return syncNum(a.startAt)-syncNum(b.startAt)});
+  var costs=S.db.eventCosts||[];
+  var cells=[];for(var i=0;i<offset;i++)cells.push(null);for(var d=0;d<days;d++)cells.push(month+d*86400000);
+  while(cells.length%7)cells.push(null);
+  var weekdays=t('Mon Tue Wed Thu Fri Sat Sun').split(' ');
+  var editRec=EV.edit==='new'?{}:events.filter(function(e){return e.uuid===EV.edit})[0];
+  var dayEvents=events.filter(function(e){return evCovers(e,EV.day)});
+  var html='<h2>'+t('Events')+'</h2><div class="bar"><button class="hi" id="ev_add">'+t('+ Add event')+'</button></div>';
+  if(editRec)html+=evFormHtml(editRec);
+  html+='<div class="note"><div class="bar" style="margin-bottom:6px"><button class="sm alt" id="ev_prev">&lt;</button><b style="flex:1;text-align:center">'+esc(new Date(month).toLocaleDateString(locale(),{month:'long',year:'numeric'}))+'</b><button class="sm alt" id="ev_next">&gt;</button></div><div style="display:grid;grid-template-columns:repeat(7,1fr);gap:3px">';
+  weekdays.forEach(function(w){html+='<div class="mut" style="text-align:center;font-size:.75rem">'+esc(w)+'</div>'});
+  cells.forEach(function(day){
+    if(day==null){html+='<div></div>';return}
+    var has=events.some(function(e){return evCovers(e,day)});
+    var sel=evDayStart(day)===evDayStart(EV.day);
+    html+='<button class="alt evday" data-day="'+day+'" style="padding:5px 0;min-height:44px;'+(sel?'outline:2px solid var(--hi);font-weight:700':'')+'">'+(new Date(day).getDate())+(has?'<br><span style="color:var(--err)">•</span>':'')+'</button>';
+  });
+  html+='</div></div><h3>'+t('Events on {date}',{date:evFmt(EV.day)})+'</h3>';
+  if(!dayEvents.length)html+='<p class="mut">'+t('No events on this day.')+'</p>';
+  dayEvents.forEach(function(e){
+    var ec=costs.filter(function(c){return syncStr(c.eventUuid)===syncStr(e.uuid)}).sort(function(a,b){return syncNum(a.spentAt)-syncNum(b.spentAt)});
+    var total=ec.reduce(function(n,c){return n+syncNum(c.amountCents)},0);
+    html+='<div class="note evcard" data-uuid="'+esc(syncStr(e.uuid))+'">'+
+      '<div style="display:flex;gap:6px;align-items:center"><b style="flex:1">'+esc(e.name)+'</b>'+
+      '<button class="sm alt" data-ev="edit" data-uuid="'+esc(syncStr(e.uuid))+'">'+t('Edit')+'</button>'+
+      '<button class="sm danger" data-ev="del" data-uuid="'+esc(syncStr(e.uuid))+'">'+t('Delete')+'</button></div>'+
+      '<div class="mut">'+esc(evFmt(e.startAt))+' → '+esc(evFmt(e.endAt))+(e.place?' · '+esc(e.place):'')+'</div>'+
+      (e.notes?'<div>'+esc(e.notes)+'</div>':'')+
+      '<div><b>'+t('Costs: {total}',{total:money(total)})+'</b></div>';
+    ec.forEach(function(c){
+      html+='<div class="row" style="margin:4px 0"><span class="g">'+esc(c.label||t('Untitled'))+' — '+money(c.amountCents)+' <span class="mut">'+esc(evFmt(c.spentAt))+(c.note?' · '+esc(c.note):'')+'</span></span><button class="sm danger" data-evcost="'+esc(syncStr(c.uuid))+'">×</button></div>';
+    });
+    html+='<div style="display:grid;grid-template-columns:1fr 100px 120px auto;gap:4px;margin-top:6px">'+
+      '<input class="ev_cost_label" placeholder="'+esc(t('Cost label'))+'">'+
+      '<input class="ev_cost_amount" type="number" min="0" step="0.01" placeholder="'+esc(t('Amount'))+'">'+
+      '<input class="ev_cost_date" value="'+esc(evFmt(EV.day))+'">'+
+      '<button class="sm" data-ev="addcost" data-uuid="'+esc(syncStr(e.uuid))+'">'+t('Add cost')+'</button></div></div>';
+  });
+  $('#main').innerHTML=html;
+  $('#ev_add').onclick=function(){EV.edit='new';render()};
+  $('#ev_prev').onclick=function(){EV.month=evAddMonths(EV.month,-1);render()};
+  $('#ev_next').onclick=function(){EV.month=evAddMonths(EV.month,1);render()};
+  if($('#ev_cancel'))$('#ev_cancel').onclick=function(){EV.edit=null;render()};
+  if($('#ev_save'))$('#ev_save').onclick=function(){
+    var name=$('#ev_n').value.trim(),s=evParse($('#ev_s').value),e=evParse($('#ev_e').value)||s;
+    if(!name){toast(t('Name is required'));return}
+    if(s==null||e==null){toast(t('Use YYYY-MM-DD'));return}
+    if(e<s){toast(t('End date is before start date'));return}
+    var isNew=EV.edit==='new',uuid=isNew?syncRandomUuid():EV.edit;
+    var rec=(S.db.events||[]).filter(function(x){return syncStr(x.uuid)===syncStr(uuid)})[0];
+    if(!rec){rec={uuid:uuid,id:syncNextId(S.db.events)};S.db.events.push(rec)}
+    rec.name=name;rec.startAt=s;rec.endAt=evDayEnd(e);rec.place=$('#ev_pl').value.trim();rec.notes=$('#ev_no').value.trim();
+    rec.archived=!!rec.archived;
+    syncTouch(rec);
+    syncCatalogEdit('events',rec,['name','startAt','endAt','place','notes','archived']);
+    save();EV.edit=null;render();toast(t('Saved'));
+  };
+  $('#main').onclick=function(ev){
+    var b=ev.target.closest('button');if(!b)return;
+    if(b.id==='ev_add'||b.dataset.day){if(b.dataset.day)EV.day=+b.dataset.day;render();return}
+    var a=b.dataset.ev;
+    if(a==='edit'){EV.edit=b.dataset.uuid;render();return}
+    if(a==='del'){
+      var e=events.filter(function(x){return syncStr(x.uuid)===syncStr(b.dataset.uuid)})[0];if(!e)return;
+      if(!confirm(t('Delete event "{name}" and its costs?',{name:e.name})))return;
+      syncDeleteTombstone('event',e,'deleted');
+      costs.filter(function(c){return syncStr(c.eventUuid)===syncStr(e.uuid)}).forEach(function(c){
+        syncDeleteTombstone('eventCost',c,'event deleted');
+        S.db.eventCosts=S.db.eventCosts.filter(function(x){return x!==c});
+      });
+      S.db.events=S.db.events.filter(function(x){return x!==e});
+      save();render();toast(t('Deleted'));return;
+    }
+    if(a==='addcost'){
+      var card=b.closest('.evcard'),uuid=b.dataset.uuid,label=card.querySelector('.ev_cost_label').value.trim();
+      var amount=parseFloat(card.querySelector('.ev_cost_amount').value.replace(',','.'));
+      var spent=evParse(card.querySelector('.ev_cost_date').value);
+      if(!label){toast(t('Label is required'));return}
+      if(isNaN(amount)||amount<0){toast(t('Enter a valid amount'));return}
+      if(spent==null){toast(t('Use YYYY-MM-DD'));return}
+      S.db.eventCosts.push({uuid:syncRandomUuid(),eventUuid:uuid,label:label,amountCents:Math.round(amount*100),spentAt:spent,note:'',deviceId:syncCfg().deviceId,at:Date.now(),seq:0,dirty:1});
+      save();render();toast(t('Saved'));return;
+    }
+    if(b.dataset.evcost){
+      var c=(S.db.eventCosts||[]).filter(function(x){return syncStr(x.uuid)===syncStr(b.dataset.evcost)})[0];if(!c)return;
+      syncDeleteTombstone('eventCost',c,'deleted');
+      S.db.eventCosts=S.db.eventCosts.filter(function(x){return x!==c});
+      save();render();return;
+    }
+  };
+}
+
 function config(){
   var sections=[['theme',t('Theme')],['lang',t('Language')],['currency',t('Currency')],['fees',t('Taxes & fees')],['sync',t('Sync')],['data',t('Backup')]];
   if(PROFILE==='dev')sections.push(['dev',t('Dev tools')]);
@@ -4596,6 +4798,8 @@ var SYNC_CATALOG=[
   {key:'productMaterials',kind:'productMaterial'},
   {key:'productTags',kind:'productTag'},
   {key:'promos',kind:'promo'},
+  {key:'events',kind:'event'},
+  {key:'eventCosts',kind:'eventCost'},
   {key:'providers',kind:'provider'},
   {key:'tags',kind:'tag'},
   {key:'products',kind:'product'}
@@ -4756,8 +4960,10 @@ function syncHidden(st,key,row){
   if(key==='requests')return null;
   if(key==='tombstones')return null;
   if(key==='lines'){
-    /* A cancelled order takes its lines with it — one tombstone for the event, not one per
-       line, which is why the line rows never have to be rewritten. */
+    /* A single line can be tombstoned (duplicate cleanup); a cancelled order takes all its lines
+       with it through one order tombstone. */
+    var own=syncTombFor(st,'saleLine',syncStr(row.uuid));
+    if(own&&syncNum(own.seq)>=syncNum(row.seq))return own;
     var byOrder=syncTombFor(st,'order',syncStr(row.orderUuid));
     return byOrder&&syncNum(byOrder.seq)>=syncNum(row.seq)?byOrder:null;
   }
@@ -4780,8 +4986,12 @@ function syncDropHidden(st){
     for(var i=0;i<rows.length;i++){
       var row=rows[i],hidden=false;
       if(key==='lines'){
-        var byOrder=tombOf('order',syncStr(row.orderUuid));
-        hidden=!!(byOrder&&syncNum(byOrder.seq)>=syncNum(row.seq));
+        var own=tombOf('saleLine',syncStr(row.uuid));
+        if(own&&syncNum(own.seq)>=syncNum(row.seq))hidden=true;
+        else{
+          var byOrder=tombOf('order',syncStr(row.orderUuid));
+          hidden=!!(byOrder&&syncNum(byOrder.seq)>=syncNum(row.seq));
+        }
       }else{
         var t=tombOf(syncListKind(key),syncStr(row.uuid));
         hidden=!!(t&&syncNum(t.seq)>=syncNum(row.seq));
@@ -4953,8 +5163,9 @@ function syncApplyOps(st,ops,rev){
         events.push(ev);
         return;
       }
-      /* A sub cannot rewrite the catalogue, even if a malformed rev tries: its edits are requests. */
-      if(syncStr(rev.kind)==='sub')return;
+      /* A sub cannot rewrite the catalogue, even if a malformed rev tries: its edits are requests.
+         Event costs are append-only records any till may add offline. */
+      if(syncStr(rev.kind)==='sub'&&kind!=='eventCost')return;
       var key=kind==='productTag'?'productTags':SYNC_KIND_NAME[kind];
       if(!key)return;
       var fields=op.fields&&typeof op.fields==='object'?op.fields:{};
@@ -5166,6 +5377,7 @@ function syncCollectRev(input){
   /* Catalogue: a sub never publishes one — its edits leave as requests (§6.7). A main diffs each
      dirty row against what the hub already has, so only the fields that actually changed travel. */
   if(isMain)SYNC_CATALOG_KEYS.forEach(function(key){
+    if(key==='eventCosts')return;
     syncList(st,key).forEach(function(row){
       if(!input.full&&!syncNum(row.dirty))return;
       if(key==='productTags'){
@@ -5208,6 +5420,12 @@ function syncCollectRev(input){
       push({op:'add',kind:pair[1],uuid:syncStr(row.uuid),at:syncNum(row.at),fields:syncOpFields(row)},'sales');
     });
   });
+  /* Event costs are append-only and any role can add one; the uuid is the replay guard. */
+  syncList(st,'eventCosts').forEach(function(row){
+    if(!input.full&&!syncNum(row.dirty))return;
+    if(!syncStr(row.uuid))return;
+    push({op:'add',kind:'eventCost',uuid:syncStr(row.uuid),at:syncNum(row.at),fields:syncOpFields(row)},'catalog');
+  });
   syncList(st,'requests').forEach(function(row){
     if(!input.full&&!syncNum(row.dirty))return;
     push({op:'request',row:syncCleanRow(row)},'requests');
@@ -5216,7 +5434,7 @@ function syncCollectRev(input){
     if(!input.full&&!syncNum(t.dirty))return;
     if(isMain&&t.kind==='productTag'){
       push({op:'rem',kind:'productTag',uuid:syncStr(t.uuid),at:syncNum(t.at)},'deletes');
-    }else if(isMain||t.kind==='order'||t.kind==='saleLine'){
+    }else if(isMain||t.kind==='order'||t.kind==='saleLine'||t.kind==='eventCost'){
       push({op:'del',kind:syncStr(t.kind),uuid:syncStr(t.uuid),reason:syncStr(t.reason),at:syncNum(t.at)},'deletes');
     }else{
       /* A sub's catalog delete is a proposal, not a delete (§6.14). */
@@ -5262,7 +5480,7 @@ function syncRandomUuid(){
     return out};
   return hex(4)+'-'+hex(2)+'-4'+hex(2).slice(1)+'-'+('89ab'.charAt(Math.floor(Math.random()*4)))+hex(2).slice(1)+'-'+hex(6);
 }
-var SYNC_DB_ARRAYS=['categories','tags','products','promos','providers','materials','materialEntries','materialEntryLines','productMaterials'];
+var SYNC_DB_ARRAYS=['categories','tags','products','promos','events','eventCosts','providers','materials','materialEntries','materialEntryLines','productMaterials'];
 /* Idempotent on purpose: the shop must not be renumbered every time the page opens, and a
    record that already has a uuid keeps it forever. */
 function syncAssignIds(db,now,uuidFn){
@@ -5479,6 +5697,7 @@ function syncStockDelta(product,delta,reason,sourceUuid){
   return product;
 }
 var SYNC_FIELDS={products:['name','barcode','priceCents','categoryId'],categories:['name'],tags:['name'],
+  events:['name','startAt','endAt','place','notes','archived'],
   promos:['name','kind','discountType','discountFixedCents','discountPercentBasisPoints','enabled','startsAt','endsAt','thresholdQuantity']};
 function syncBaseRow(kind,rec){
   var rows=SYNC.base&&SYNC.base.catalog?(SYNC.base.catalog[kind]||[]):[];
@@ -5540,7 +5759,7 @@ function syncQueueLinkRequest(productId,tagId){
 }
 
 /* ---------- db <-> engine state ---------- */
-var SYNC_CATALOG_DB=['categories','tags','products','promos','providers','materials','materialEntries','materialEntryLines','productMaterials'];
+var SYNC_CATALOG_DB=['categories','tags','products','promos','events','eventCosts','providers','materials','materialEntries','materialEntryLines','productMaterials'];
 function syncEnsureArrays(db){
   db=db||S.db||{};
   SYNC_CATALOG_DB.forEach(function(k){if(!Array.isArray(db[k]))db[k]=[]});
@@ -5584,7 +5803,7 @@ function syncMigrate(){
 function syncSubCatalogRequests(){
   if(!syncCfg().enabled||syncIsMain())return 0;
   var db=syncEnsureArrays(S.db),n=0;
-  ['products','categories','tags','promos'].forEach(function(key){
+  ['products','categories','tags','promos','events'].forEach(function(key){
     db[key].forEach(function(rec){
       if(!syncNum(rec.dirty))return;
       var had=db.syncRequests.length;
@@ -5664,6 +5883,16 @@ function syncLocalState(){
       thresholdQuantity:syncInt(p.thresholdQuantity,0),discountType:p.discountType||'FIXED',
       discountFixedCents:syncNum(p.discountFixedCents),discountPercentBasisPoints:syncNum(p.discountPercentBasisPoints),
       enabled:p.enabled?1:0,startsAt:p.startsAt==null?null:p.startsAt,endsAt:p.endsAt==null?null:p.endsAt});
+  });
+  (db.events||[]).forEach(function(e){
+    st.catalog.events.push({uuid:e.uuid,at:e.at,dirty:e.dirty,syncSeq:syncNum(e.syncSeq),name:e.name,
+      startAt:syncNum(e.startAt),endAt:syncNum(e.endAt),place:syncStr(e.place),notes:syncStr(e.notes),
+      archived:e.archived?1:0});
+  });
+  (db.eventCosts||[]).forEach(function(c){
+    st.catalog.eventCosts.push({uuid:c.uuid,at:c.at,dirty:c.dirty,syncSeq:syncNum(c.syncSeq),
+      eventUuid:syncStr(c.eventUuid),label:syncStr(c.label),amountCents:syncNum(c.amountCents),
+      spentAt:syncNum(c.spentAt),note:syncStr(c.note),deviceId:syncStr(c.deviceId)});
   });
   ['providers','materials','materialEntries','materialEntryLines','productMaterials'].forEach(function(k){
     (db[k]||[]).forEach(function(r){put(st.catalog[k],r)});
@@ -6056,6 +6285,28 @@ function syncApplyState(st,hub,hubState){
     if(!cur)promoKeep.push(o);
   });
   db.promos=promoKeep;
+  var eventRows=st.catalog.events||[];
+  var eventKeep=db.events.filter(function(e){return !syncIsUuid(e.uuid)||have(eventRows,e.uuid)});
+  n.removed+=db.events.length-eventKeep.length;
+  eventRows.forEach(function(r){
+    var cur=have(eventKeep,r.uuid),o=cur||{id:syncNextId(eventKeep)};
+    o.uuid=r.uuid;o.name=syncStr(r.name);o.startAt=syncNum(r.startAt);o.endAt=syncNum(r.endAt);
+    o.place=syncStr(r.place);o.notes=syncStr(r.notes);o.archived=!!r.archived;
+    o.at=syncNum(r.at);o.syncSeq=syncNum(r.seq);o.dirty=syncNum(r.dirty);
+    if(!cur){eventKeep.push(o);n.added++}
+  });
+  db.events=eventKeep;
+  var costRows=st.catalog.eventCosts||[];
+  var costKeep=db.eventCosts.filter(function(c){return !syncIsUuid(c.uuid)||have(costRows,c.uuid)});
+  n.removed+=db.eventCosts.length-costKeep.length;
+  costRows.forEach(function(r){
+    var cur=have(costKeep,r.uuid),o=cur||{uuid:r.uuid};
+    o.uuid=r.uuid;o.eventUuid=syncStr(r.eventUuid);o.label=syncStr(r.label);
+    o.amountCents=syncNum(r.amountCents);o.spentAt=syncNum(r.spentAt);o.note=syncStr(r.note);
+    o.deviceId=syncStr(r.deviceId);o.at=syncNum(r.at);o.syncSeq=syncNum(r.seq);o.dirty=syncNum(r.dirty);
+    if(!cur){costKeep.push(o);n.added++}
+  });
+  db.eventCosts=costKeep;
   /* sales: events, so unseen uuids are inserted and hidden ones simply are not in st */
   var orderPlan=syncCanonicalRows(st.sales.orders,syncOrderKey,
     syncUuidSet(hubState&&hubState.sales&&hubState.sales.orders));
@@ -7442,7 +7693,7 @@ function syncView(root){
     '<div class="two"><div class="fld">'+t('Hub id')+'<input value="'+esc(cfg.hubId||t('not joined'))+'" readonly></div>'+
       '<div class="fld">'+t('Last applied revision')+'<input value="'+esc(String(cfg.lastSeq||0))+'" readonly></div></div>'+
     '<p class="mut">'+t('Device {device} · location {location}',{device:esc(cfg.deviceId),location:esc(cfg.locationId)})+'</p>'+
-    (syncLooksLikeHub()?'<div class="bar"><button class="danger" id="sy_forget">'+t('Disconnect this device')+'</button></div>':'')+
+    (syncLooksLikeHub()?'<div class="bar"><button class="alt" id="sy_reset">'+t('Reset from hub')+'</button><button class="danger" id="sy_forget">'+t('Disconnect this device')+'</button></div>':'')+
     syncLocationsHtml(locations,cfg)+
     syncRequestsHtml(pending,totalReq,role,cfg)+
     syncConflictsHtml()+
@@ -7460,6 +7711,7 @@ function syncView(root){
   $('#sy_push').onclick=function(){if(syncSaveFromForm())syncRun('push')};
   $('#sy_full').onclick=function(){if(syncSaveFromForm())syncRun('full')};
   if($('#sy_base'))$('#sy_base').onclick=function(){if(syncSaveFromForm())syncRun('base')};
+  if($('#sy_reset'))$('#sy_reset').onclick=function(){if(syncSaveFromForm())syncResetLocalFromHub()};
   if($('#sy_forget'))$('#sy_forget').onclick=syncForgetHub;
   root.querySelectorAll('[data-recv]').forEach(function(b){b.onclick=function(){syncReceiveTransfer(b.dataset.recv)}});
   root.querySelectorAll('[data-apply]').forEach(function(b){b.onclick=function(){syncApplyRequest(b.dataset.apply)}});
@@ -7516,6 +7768,23 @@ function syncPickFolder(){
     syncRerender();
   }).catch(function(e){if(e&&e.name!=='AbortError')toast(t('Could not open that folder: {msg}',{msg:e.message||e}))});
 }
+/* Wipes the synced shop rows, pending work and stock ledger in this browser, forgets the replay
+   base, and pulls the hub from revision zero. Sync connection settings and this device's ids stay. */
+function syncResetLocalFromHub(){
+  if(SYNC.busy){toast(t('Sync is already running'));return}
+  if(!confirm(t('Clear all local products, stock, sales, promos, categories, pending changes and the stock ledger on this browser, then download the hub again? Anything that exists only here will be lost. This cannot be undone.')))return;
+  var db=syncEnsureArrays(S.db);
+  ['categories','tags','products','promos','events','eventCosts','providers','materials','materialEntries','materialEntryLines',
+   'productTags','productMaterials','orders','sales','legacySales','saleLines','syncRequests','syncTombstones',
+   'syncImages','syncLocations','locationStock','stockEvents'].forEach(function(k){db[k]=[]});
+  S.imgs={};
+  SAVE_PENDING=0;
+  SYNC.base=null;SYNC.baseMerged=null;SYNC.hubOnly=null;SYNC.lastMerge=null;SYNC.report=null;
+  SYNC.conflicts=[];SYNC.poolJoin=null;SYNC.migratedPoolId=null;
+  var cfg=syncCfg();cfg.lastSeq=0;cfg.lastSyncAt=0;cfg.hubId='';
+  syncSaveBase();syncSaveCfg();
+  save().then(function(){syncRun('sync')});
+}
 function syncForgetHub(){
   if(!confirm(t('Disconnect this device from its hub? The inventory stays here; only the sync link is removed.')))return;
   var cfg=syncCfg();
@@ -7556,7 +7825,7 @@ function syncReceiveTransfer(uuid){
 function syncApplyRequest(uuid){
   var req=(S.db.syncRequests||[]).filter(function(r){return syncStr(r.uuid)===syncStr(uuid)})[0];
   if(!req)return;
-  var map={product:'products',category:'categories',tag:'tags',promo:'promos',provider:'providers',
+  var map={product:'products',category:'categories',tag:'tags',promo:'promos',event:'events',provider:'providers',
     material:'materials',materialEntry:'materialEntries',productMaterial:'productMaterials',
     productTag:'productTags'};
   var key=map[req.kind];
@@ -7581,7 +7850,16 @@ function syncApplyRequest(uuid){
   }
   var rec=arr.filter(function(x){return syncStr(x.uuid)===syncStr(req.targetUuid)})[0];
   if(f.deleted===true){
-    if(rec){syncDeleteTombstone(req.kind,rec,'request');S.db[key]=arr.filter(function(x){return x!==rec})}
+    if(rec){
+      syncDeleteTombstone(req.kind,rec,'request');
+      if(req.kind==='event'){
+        (S.db.eventCosts||[]).filter(function(c){return syncStr(c.eventUuid)===syncStr(rec.uuid)}).forEach(function(c){
+          syncDeleteTombstone('eventCost',c,'event deleted');
+          S.db.eventCosts=S.db.eventCosts.filter(function(x){return x!==c});
+        });
+      }
+      S.db[key]=arr.filter(function(x){return x!==rec});
+    }
     S.db.syncRequests=S.db.syncRequests.filter(function(r){return r.uuid!==uuid});
     save();toast(t('Change applied'));syncRerender();return;
   }

@@ -183,7 +183,9 @@
             "priceCents": 450,
             "categoryUuid": "cat-1"
           }
-        ]
+        ],
+        "events": [],
+        "eventCosts": []
       },
       "stock": [],
       "sales": {

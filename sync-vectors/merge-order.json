@@ -121,7 +121,9 @@
             "seq": 6,
             "dirty": 0
           }
-        ]
+        ],
+        "events": [],
+        "eventCosts": []
       },
       "stock": [],
       "sales": {
